@@ -36,7 +36,7 @@
     .price-chg { font-size: 0.76rem; font-weight: 800; padding: 2px 6px; border-radius: 6px; }
     .chg-up { background: rgba(16,185,129,0.15); color: var(--green); }
     .chg-dn { background: rgba(239,68,68,0.15); color: var(--red); }
-    .ctrl-strip { background: var(--panel); border-bottom: 1px solid var(--border); padding: 6px 12px; display: flex; align-items: center; gap: 6px; overflow-x: auto; }
+    .ctrl-strip { background: var(--panel); border-bottom: 1px solid var(--border); padding: 6px 10px; display: flex; align-items: center; flex-wrap: wrap; gap: 6px; }
     select, button, input { font-family: inherit; }
     .sel { background: var(--bg); color: var(--text); border: 1px solid var(--border); border-radius: 8px; padding: 5px 8px; font-size: 0.78rem; font-weight: 700; }
     .pill { background: var(--bg); color: var(--muted); border: 1px solid var(--border); border-radius: 8px; padding: 5px 9px; font-size: 0.75rem; font-weight: 800; cursor: pointer; white-space: nowrap; }
@@ -110,7 +110,9 @@
     <button type="button" id="btnEma9" class="pill active">EMA 9</button>
     <button type="button" id="btnEma21" class="pill active">EMA 21</button>
     <button type="button" id="btnSma50" class="pill">SMA 50</button>
-    <button type="button" id="btnSignals" class="pill pill-green active">🎯 Buy/Sell Signals</button>
+    <button type="button" id="btnTechnicals" class="pill active">📊 Technicals &amp; Code</button>
+    <button type="button" id="btnSignals" class="pill pill-green active">🎯 Signals</button>
+    <button type="button" id="btnPatterns" class="pill">🕯️ Patterns</button>
     <button type="button" id="btnDrawHLine" class="pill pill-amber">✏️ Draw Line</button>
     <button type="button" id="btnClearLines" class="pill">🗑️ Clear Lines</button>
   </div>
@@ -128,31 +130,47 @@
 
   <!-- TOOLS GRID: CUSTOM JS STRATEGY + PAPER TRADING + RISK CALCULATOR -->
   <section class="grid-sec">
-    <!-- FEATURE 8: CUSTOM JS INDICATOR & SIGNAL ENGINE -->
+    <!-- FEATURE 8: TECHNICALS, PATTERNS & CUSTOM JS CODE EDITOR -->
     <div class="card">
       <div class="card-title">
-        <span>🧠 Custom JS Signal Strategy (Feature #8)</span>
-        <span style="font-size:0.7rem;color:var(--green);" id="stratStatusTag">Confluence Active</span>
+        <span>🧠 Strategy &amp; Custom JS Editor (Feature #8)</span>
+        <span style="font-size:0.7rem;color:var(--green);" id="stratStatusTag">EMA + RSI Active</span>
       </div>
-      <p style="font-size:0.74rem;color:var(--muted);margin-bottom:8px;">
-        EMA Crossover + RSI Momentum + Candle Confirmation plots <strong>▲ BUY / ▼ SELL</strong> markers directly on the chart. <em>(No indicator is 100% guaranteed — always use Stop-Loss.)</em>
-      </p>
+      <div class="row" style="margin-bottom:6px;">
+        <select id="stratPreset" class="sel" style="flex:1;">
+          <option value="ema_rsi">Strategy: EMA 9/21 + RSI Confluence</option>
+          <option value="supertrend">Strategy: Supertrend (ATR 10, 3x)</option>
+          <option value="bollinger">Strategy: Bollinger Bands Bounce</option>
+          <option value="macd">Strategy: MACD (12, 26, 9) Crossover</option>
+          <option value="rsi_rev">Strategy: RSI (14) Overbought/Oversold</option>
+          <option value="custom_js">💻 My Custom JS Code</option>
+        </select>
+        <button type="button" id="btnShowBb" class="pill">Bollinger</button>
+        <button type="button" id="btnShowVwap" class="pill">VWAP</button>
+      </div>
       <div class="row">
-        <div style="flex:1;min-width:90px;">
+        <div style="flex:1;min-width:75px;">
           <label class="lbl">Fast EMA</label>
           <input type="number" id="cfgFastEma" class="inp" value="9" min="2" max="50" />
         </div>
-        <div style="flex:1;min-width:90px;">
+        <div style="flex:1;min-width:75px;">
           <label class="lbl">Slow EMA</label>
           <input type="number" id="cfgSlowEma" class="inp" value="21" min="5" max="200" />
         </div>
-        <div style="flex:1;min-width:90px;">
-          <label class="lbl">RSI Filter (&lt; Sell / &gt; Buy)</label>
+        <div style="flex:1;min-width:75px;">
+          <label class="lbl">RSI Mid</label>
           <input type="number" id="cfgRsiMid" class="inp" value="50" min="30" max="70" />
         </div>
       </div>
-      <div class="row" style="margin-top:10px;">
-        <button type="button" id="btnApplyStrat" class="btn btn-blue" style="flex:1;">⚡ Apply Custom JS Strategy</button>
+      <div id="customJsWrap" style="display:none;margin-top:8px;">
+        <label class="lbl">Write Your Own JS Signal Code (Return 'BUY', 'SELL', or null):</label>
+        <textarea id="customJsCode" class="inp" style="min-height:96px;font-family:monospace;font-size:0.74rem;">// Available: c (current candle), prev (prev candle), emaF, emaS, rsi, vwap
+if (emaF > emaS && rsi > 52 && c.close > c.open && prev.close <= prev.open) return 'BUY';
+if (emaF < emaS && rsi < 48 && c.close < c.open && prev.close >= prev.open) return 'SELL';
+return null;</textarea>
+      </div>
+      <div class="row" style="margin-top:8px;">
+        <button type="button" id="btnApplyStrat" class="btn btn-blue" style="flex:1;">⚡ Run Strategy / JS Code</button>
       </div>
     </div>
 
@@ -188,6 +206,23 @@
       <div id="rrSummary" style="font-size:0.74rem;color:var(--muted);margin-top:8px;">Risk:Reward = 1 : 2.00</div>
     </div>
   </section>
+
+    <!-- TECHNICALS MODAL (INDICATORS, STRATEGIES, PATTERNS, CUSTOM JS) -->
+  <div id="techModalBg" class="modal-bg">
+    <div class="modal" style="max-height:82vh;overflow-y:auto;">
+      <div class="card-title">
+        <span>📊 YugaTrade Technicals</span>
+        <button type="button" id="btnCloseTechModal" class="pill">✕</button>
+      </div>
+      <div class="row" style="margin-bottom:10px;">
+        <button type="button" class="pill active tech-tab" data-ttab="ind">Indicators</button>
+        <button type="button" class="pill tech-tab" data-ttab="str">Strategies</button>
+        <button type="button" class="pill tech-tab" data-ttab="pat">Patterns</button>
+        <button type="button" class="pill tech-tab" data-ttab="js">💻 Own JS</button>
+      </div>
+      <div id="techTabBody" style="display:flex;flex-direction:column;gap:6px;font-size:0.8rem;"></div>
+    </div>
+  </div>
 
   <!-- FEATURE 7: PRO MARKET API SLOT MODAL -->
   <div id="apiModalBg" class="modal-bg">
@@ -237,7 +272,7 @@
 
       // 1. INITIALIZE LIGHTWEIGHT CHART
       const chart = LightweightCharts.createChart($("chartContainer"), {
-        layout: { background: { color: "#0b0f19" }, textColor: "#cbd5e1" },
+        layout: { attributionLogo: false, background: { color: "#0b0f19" }, textColor: "#cbd5e1" },
         grid: { vertLines: { color: "#1e293b" }, horzLines: { color: "#1e293b" } },
         crosshair: { mode: LightweightCharts.CrosshairMode.Normal },
         rightPriceScale: { borderColor: "#1f2937" },
@@ -257,6 +292,10 @@
       const ema9Series = chart.addLineSeries({ color: "#38bdf8", lineWidth: 1.8, priceLineVisible: false });
       const ema21Series = chart.addLineSeries({ color: "#f59e0b", lineWidth: 1.8, priceLineVisible: false });
       const sma50Series = chart.addLineSeries({ color: "#a855f7", lineWidth: 1.6, priceLineVisible: false });
+      const bbUpSeries = chart.addLineSeries({ color: "rgba(56,189,248,0.55)", lineWidth: 1.2, lineStyle: 2, priceLineVisible: false });
+      const bbDnSeries = chart.addLineSeries({ color: "rgba(56,189,248,0.55)", lineWidth: 1.2, lineStyle: 2, priceLineVisible: false });
+      const vwapSeries = chart.addLineSeries({ color: "#ec4899", lineWidth: 1.6, priceLineVisible: false });
+      let showBb = false, showVwap = false, showPatterns = false;
 
       function resizeChart() {
         const box = $("chartContainer");
@@ -306,68 +345,145 @@
         return rsi;
       }
 
+      function calcVWAP(data) {
+        let cumPV = 0, cumV = 0;
+        return data.map(d => {
+          const tp = (d.high + d.low + d.close) / 3;
+          cumPV += tp * (d.volume || 1);
+          cumV += (d.volume || 1);
+          return { time: d.time, value: cumV > 0 ? cumPV / cumV : d.close };
+        });
+      }
+
+      function calcBB(data, period = 20, mult = 2) {
+        const up = [], dn = [];
+        for (let i = period - 1; i < data.length; i++) {
+          let sum = 0;
+          for (let j = i - period + 1; j <= i; j++) sum += data[j].close;
+          const mean = sum / period;
+          let sq = 0;
+          for (let j = i - period + 1; j <= i; j++) sq += Math.pow(data[j].close - mean, 2);
+          const sd = Math.sqrt(sq / period);
+          up.push({ time: data[i].time, value: mean + mult * sd });
+          dn.push({ time: data[i].time, value: mean - mult * sd });
+        }
+        return { up, dn };
+      }
+
+      function calcSupertrendDir(data, period = 10, mult = 3) {
+        const dirs = new Array(data.length).fill(1);
+        let atr = 0;
+        let upper = 0, lower = 0, dir = 1;
+        for (let i = 1; i < data.length; i++) {
+          const tr = Math.max(data[i].high - data[i].low, Math.abs(data[i].high - data[i - 1].close), Math.abs(data[i].low - data[i - 1].close));
+          atr = i <= period ? ((atr * (i - 1) + tr) / i) : ((atr * (period - 1) + tr) / period);
+          const hl2 = (data[i].high + data[i].low) / 2;
+          const bUp = hl2 + mult * atr, bDn = hl2 - mult * atr;
+          upper = (bUp < upper || data[i - 1].close > upper) ? bUp : upper;
+          lower = (bDn > lower || data[i - 1].close < lower) ? bDn : lower;
+          if (data[i].close > upper) dir = 1;
+          else if (data[i].close < lower) dir = -1;
+          dirs[i] = dir;
+        }
+        return dirs;
+      }
+
       function recomputeIndicators() {
         if (!candles.length) return;
         const fastP = Math.max(2, Number($("cfgFastEma").value || 9));
         const slowP = Math.max(fastP + 1, Number($("cfgSlowEma").value || 21));
         const rsiMid = Number($("cfgRsiMid").value || 50);
+        const preset = $("stratPreset") ? $("stratPreset").value : "ema_rsi";
 
         const emaFast = calcEMA(candles, fastP);
         const emaSlow = calcEMA(candles, slowP);
         const sma50 = calcSMA(candles, 50);
         const rsiArr = calcRSI(candles, 14);
+        const vwapArr = calcVWAP(candles);
+        const bb = calcBB(candles, 20, 2);
+        const ema12 = calcEMA(candles, 12), ema26 = calcEMA(candles, 26);
+        const macdLine = candles.map((d, i) => ({ time: d.time, close: ema12[i].value - ema26[i].value }));
+        const macdSig = calcEMA(macdLine, 9);
+        const stDir = calcSupertrendDir(candles, 10, 3);
 
         ema9Series.setData(showEma9 ? emaFast : []);
         ema21Series.setData(showEma21 ? emaSlow : []);
         sma50Series.setData(showSma50 ? sma50 : []);
+        bbUpSeries.setData(showBb ? bb.up : []);
+        bbDnSeries.setData(showBb ? bb.dn : []);
+        vwapSeries.setData(showVwap ? vwapArr : []);
 
         const lastRsi = rsiArr[rsiArr.length - 1] || 50;
         $("hudRsi").textContent = "RSI(14): " + lastRsi.toFixed(1);
 
-        // Confluence Buy/Sell Signal Engine + Backtest Win Rate
+        let customFn = null;
+        if (preset === "custom_js") {
+          try { customFn = new Function("c", "prev", "emaF", "emaS", "rsi", "vwap", $("customJsCode").value); }
+          catch (err) { toast("JS Syntax Error: " + err.message); }
+        }
+
         const markers = [];
         let lastSig = "Neutral";
-        let wins = 0, totalTrades = 0;
-        let lastEntry = null;
+        let wins = 0, totalTrades = 0, lastEntry = null;
 
-        for (let i = slowP; i < candles.length; i++) {
+        for (let i = Math.max(slowP, 20); i < candles.length; i++) {
+          const c = candles[i], prev = candles[i - 1];
           const prevF = emaFast[i - 1].value, prevS = emaSlow[i - 1].value;
           const curF = emaFast[i].value, curS = emaSlow[i].value;
           const r = rsiArr[i] || 50;
-          const bullishCross = prevF <= prevS && curF > curS && r >= rsiMid;
-          const bearishCross = prevF >= prevS && curF < curS && r <= rsiMid;
+          let sig = null;
 
-          if (bullishCross) {
-            if (lastEntry && lastEntry.dir === "SELL") {
-              totalTrades++;
-              if (candles[i].close < lastEntry.price) wins++;
+          if (preset === "ema_rsi") {
+            if (prevF <= prevS && curF > curS && r >= rsiMid && c.close > c.open) sig = "BUY";
+            else if (prevF >= prevS && curF < curS && r <= rsiMid && c.close < c.open) sig = "SELL";
+          } else if (preset === "supertrend") {
+            if (stDir[i - 1] === -1 && stDir[i] === 1) sig = "BUY";
+            else if (stDir[i - 1] === 1 && stDir[i] === -1) sig = "SELL";
+          } else if (preset === "bollinger") {
+            const bIdx = i - 19;
+            if (bIdx > 0 && bb.dn[bIdx]) {
+              if (prev.close <= bb.dn[bIdx - 1].value && c.close > c.open) sig = "BUY";
+              else if (prev.close >= bb.up[bIdx - 1].value && c.close < c.open) sig = "SELL";
             }
-            lastEntry = { dir: "BUY", price: candles[i].close };
-            lastSig = "▲ BUY @ " + candles[i].close.toFixed(2);
-            markers.push({
-              time: candles[i].time,
-              position: "belowBar",
-              color: "#10b981",
-              shape: "arrowUp",
-              text: "BUY"
-            });
-          } else if (bearishCross) {
-            if (lastEntry && lastEntry.dir === "BUY") {
-              totalTrades++;
-              if (candles[i].close > lastEntry.price) wins++;
+          } else if (preset === "macd") {
+            if (macdLine[i - 1].close <= macdSig[i - 1].value && macdLine[i].close > macdSig[i].value) sig = "BUY";
+            else if (macdLine[i - 1].close >= macdSig[i - 1].value && macdLine[i].close < macdSig[i].value) sig = "SELL";
+          } else if (preset === "rsi_rev") {
+            if (rsiArr[i - 1] <= 30 && r > 30) sig = "BUY";
+            else if (rsiArr[i - 1] >= 70 && r < 70) sig = "SELL";
+          } else if (preset === "custom_js" && customFn) {
+            try { sig = customFn(c, prev, curF, curS, r, vwapArr[i].value); } catch (_) {}
+          }
+
+          if (sig === "BUY") {
+            if (lastEntry && lastEntry.dir === "SELL") { totalTrades++; if (c.close < lastEntry.price) wins++; }
+            lastEntry = { dir: "BUY", price: c.close };
+            lastSig = "▲ BUY @ " + c.close.toFixed(2);
+            if (showSignals) markers.push({ time: c.time, position: "belowBar", color: "#10b981", shape: "arrowUp", text: "BUY" });
+          } else if (sig === "SELL") {
+            if (lastEntry && lastEntry.dir === "BUY") { totalTrades++; if (c.close > lastEntry.price) wins++; }
+            lastEntry = { dir: "SELL", price: c.close };
+            lastSig = "▼ SELL @ " + c.close.toFixed(2);
+            if (showSignals) markers.push({ time: c.time, position: "aboveBar", color: "#ef4444", shape: "arrowDown", text: "SELL" });
+          }
+
+          // Candlestick Pattern Scanner
+          if (showPatterns) {
+            const body = Math.abs(c.close - c.open), range = Math.max(1e-8, c.high - c.low);
+            const lowWick = Math.min(c.open, c.close) - c.low, upWick = c.high - Math.max(c.open, c.close);
+            if (prev.close < prev.open && c.close > c.open && c.close >= prev.open && c.open <= prev.close) {
+              markers.push({ time: c.time, position: "belowBar", color: "#38bdf8", shape: "circle", text: "Bull Engulf" });
+            } else if (prev.close > prev.open && c.close < c.open && c.open >= prev.close && c.close <= prev.open) {
+              markers.push({ time: c.time, position: "aboveBar", color: "#f59e0b", shape: "circle", text: "Bear Engulf" });
+            } else if (lowWick > body * 2.2 && upWick < body * 0.6 && body > 0) {
+              markers.push({ time: c.time, position: "belowBar", color: "#38bdf8", shape: "circle", text: "Hammer" });
+            } else if (body / range < 0.1) {
+              markers.push({ time: c.time, position: "aboveBar", color: "#94a3b8", shape: "circle", text: "Doji" });
             }
-            lastEntry = { dir: "SELL", price: candles[i].close };
-            lastSig = "▼ SELL @ " + candles[i].close.toFixed(2);
-            markers.push({
-              time: candles[i].time,
-              position: "aboveBar",
-              color: "#ef4444",
-              shape: "arrowDown",
-              text: "SELL"
-            });
           }
         }
-        candleSeries.setMarkers(showSignals ? markers : []);
+        markers.sort((a, b) => a.time - b.time);
+        candleSeries.setMarkers(markers);
         $("hudSignal").textContent = "Last: " + lastSig;
         $("hudWinRate").textContent = totalTrades > 0
           ? "Backtest: " + Math.round((wins / totalTrades) * 100) + "% (" + wins + "/" + totalTrades + ")"
@@ -566,7 +682,54 @@
           document.querySelectorAll("#tfGroup .pill").forEach(x => x.classList.remove("active"));
           b.classList.add("active");
           interval = b.getAttribute("data-tf");
-          loadMarket();
+          $("btnShowBb").addEventListener("click", (e) => { showBb = !showBb; e.target.classList.toggle("active", showBb); recomputeIndicators(); });
+      $("btnShowVwap").addEventListener("click", (e) => { showVwap = !showVwap; e.target.classList.toggle("active", showVwap); recomputeIndicators(); });
+      $("btnPatterns").addEventListener("click", (e) => { showPatterns = !showPatterns; e.target.classList.toggle("active", showPatterns); recomputeIndicators(); toast(showPatterns ? "Candlestick Patterns ON" : "Patterns OFF"); });
+      $("stratPreset").addEventListener("change", (e) => {
+        const v = e.target.value;
+        $("customJsWrap").style.display = v === "custom_js" ? "block" : "none";
+        $("stratStatusTag").textContent = e.target.options[e.target.selectedIndex].text.replace("Strategy: ", "");
+        recomputeIndicators();
+      });
+
+      function renderTechTab(tab) {
+        const body = $("techTabBody");
+        if (tab === "ind") {
+          body.innerHTML = [
+            ["EMA 9 (Fast Trend)", "btnEma9", showEma9],
+            ["EMA 21 (Slow Trend)", "btnEma21", showEma21],
+            ["SMA 50 (Major Trend)", "btnSma50", showSma50],
+            ["Bollinger Bands (20, 2)", "btnShowBb", showBb],
+            ["VWAP (Volume Weighted)", "btnShowVwap", showVwap]
+          ].map(([lbl, bid, on]) => '<button type="button" class="pill ' + (on ? "active" : "") + '" style="text-align:left;padding:9px 12px;" onclick="document.getElementById(\'' + bid + '\').click();document.getElementById(\'btnCloseTechModal\').click();">' + (on ? "✅ " : "➕ ") + lbl + '</button>').join("");
+        } else if (tab === "str") {
+          body.innerHTML = [
+            ["ema_rsi", "EMA 9/21 + RSI Confluence Strategy"],
+            ["supertrend", "Supertrend (ATR 10, 3x) Strategy"],
+            ["bollinger", "Bollinger Bands Bounce Strategy"],
+            ["macd", "MACD (12, 26, 9) Crossover Strategy"],
+            ["rsi_rev", "RSI (14) Overbought/Oversold Reversal"]
+          ].map(([val, lbl]) => '<button type="button" class="pill ' + ($("stratPreset").value === val ? "active" : "") + '" style="text-align:left;padding:9px 12px;" data-sp="' + val + '">🎯 ' + lbl + '</button>').join("");
+          body.querySelectorAll("[data-sp]").forEach(b => b.addEventListener("click", () => {
+            $("stratPreset").value = b.getAttribute("data-sp");
+            $("stratPreset").dispatchEvent(new Event("change"));
+            $("techModalBg").style.display = "none";
+          }));
+        } else if (tab === "pat") {
+          body.innerHTML = '<button type="button" class="pill ' + (showPatterns ? "active" : "") + '" style="text-align:left;padding:10px 12px;" onclick="document.getElementById(\'btnPatterns\').click();document.getElementById(\'btnCloseTechModal\').click();">' + (showPatterns ? "✅ " : "🕯️ ") + 'Auto-Detect Bullish/Bearish Engulfing, Hammer &amp; Doji Patterns</button>';
+        } else {
+          body.innerHTML = '<p style="color:var(--muted);line-height:1.4;">Write your own JavaScript indicator logic inside the <strong>Strategy &amp; Custom JS Editor</strong> card below the chart!</p><button type="button" class="btn btn-blue" onclick="document.getElementById(\'stratPreset\').value=\'custom_js\';document.getElementById(\'stratPreset\').dispatchEvent(new Event(\'change\'));document.getElementById(\'btnCloseTechModal\').click();">💻 Open Custom JS Code Box</button>';
+        }
+      }
+      $("btnTechnicals").addEventListener("click", () => { renderTechTab("ind"); $("techModalBg").style.display = "flex"; });
+      $("btnCloseTechModal").addEventListener("click", () => { $("techModalBg").style.display = "none"; });
+      document.querySelectorAll(".tech-tab").forEach(b => b.addEventListener("click", () => {
+        document.querySelectorAll(".tech-tab").forEach(x => x.classList.remove("active"));
+        b.classList.add("active");
+        renderTechTab(b.getAttribute("data-ttab"));
+      }));
+
+      loadMarket();
         });
       });
 
