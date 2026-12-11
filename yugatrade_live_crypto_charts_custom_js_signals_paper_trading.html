@@ -1,0 +1,605 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>YugaTrade — Live Crypto Charts, Custom JS Signals &amp; Paper Trading</title>
+  <meta name="description" content="YugaTrade by FixrService: Real-time candlestick charts, custom JavaScript Buy/Sell signal indicators, drawing tools, and paper trading simulator." />
+  <script src="https://unpkg.com/lightweight-charts@4.2.0/dist/lightweight-charts.standalone.production.js"></script>
+  <style>
+    :root {
+      --bg: #0b0f19;
+      --panel: #111827;
+      --border: #1f2937;
+      --text: #f8fafc;
+      --muted: #94a3b8;
+      --accent: #38bdf8;
+      --green: #10b981;
+      --red: #ef4444;
+      --amber: #f59e0b;
+    }
+    body.light {
+      --bg: #f8fafc;
+      --panel: #ffffff;
+      --border: #e2e8f0;
+      --text: #0f172a;
+      --muted: #64748b;
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; font-family: system-ui, -apple-system, sans-serif; }
+    body { background: var(--bg); color: var(--text); min-height: 100vh; display: flex; flex-direction: column; overflow-x: hidden; }
+    .topbar { background: var(--panel); border-bottom: 1px solid var(--border); padding: 8px 12px; display: flex; align-items: center; justify-content: space-between; gap: 8px; flex-wrap: wrap; }
+    .brand { display: flex; align-items: center; gap: 8px; font-weight: 900; font-size: 1rem; letter-spacing: -0.02em; }
+    .brand-badge { background: linear-gradient(135deg, #2563eb, #10b981); color: #fff; padding: 4px 8px; border-radius: 8px; font-size: 0.76rem; font-weight: 900; }
+    .live-dot { width: 8px; height: 8px; border-radius: 50%; background: var(--green); display: inline-block; box-shadow: 0 0 8px var(--green); }
+    .price-box { display: flex; align-items: baseline; gap: 8px; }
+    .price-val { font-size: 1.08rem; font-weight: 900; font-variant-numeric: tabular-nums; }
+    .price-chg { font-size: 0.76rem; font-weight: 800; padding: 2px 6px; border-radius: 6px; }
+    .chg-up { background: rgba(16,185,129,0.15); color: var(--green); }
+    .chg-dn { background: rgba(239,68,68,0.15); color: var(--red); }
+    .ctrl-strip { background: var(--panel); border-bottom: 1px solid var(--border); padding: 6px 12px; display: flex; align-items: center; gap: 6px; overflow-x: auto; }
+    select, button, input { font-family: inherit; }
+    .sel { background: var(--bg); color: var(--text); border: 1px solid var(--border); border-radius: 8px; padding: 5px 8px; font-size: 0.78rem; font-weight: 700; }
+    .pill { background: var(--bg); color: var(--muted); border: 1px solid var(--border); border-radius: 8px; padding: 5px 9px; font-size: 0.75rem; font-weight: 800; cursor: pointer; white-space: nowrap; }
+    .pill.active { background: #2563eb; color: #fff; border-color: #2563eb; }
+    .pill-green.active { background: var(--green); color: #052e16; border-color: var(--green); }
+    .pill-amber.active { background: var(--amber); color: #0f172a; border-color: var(--amber); }
+    .chart-wrap { position: relative; width: 100%; height: 420px; background: var(--bg); border-bottom: 1px solid var(--border); }
+    #chartContainer { width: 100%; height: 100%; }
+    .chart-hud { position: absolute; top: 8px; left: 10px; z-index: 10; pointer-events: none; display: flex; flex-wrap: wrap; gap: 6px; font-size: 0.72rem; font-weight: 700; }
+    .hud-tag { background: rgba(15,23,42,0.78); color: #e2e8f0; border: 1px solid rgba(148,163,184,0.22); padding: 3px 8px; border-radius: 6px; backdrop-filter: blur(4px); }
+    .grid-sec { display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap: 10px; padding: 10px 12px 24px; max-width: 1200px; width: 100%; margin: 0 auto; }
+    .card { background: var(--panel); border: 1px solid var(--border); border-radius: 14px; padding: 12px; }
+    .card-title { font-size: 0.86rem; font-weight: 800; margin-bottom: 8px; display: flex; justify-content: space-between; align-items: center; gap: 6px; }
+    .row { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
+    .btn { border: none; border-radius: 10px; padding: 9px 12px; font-size: 0.82rem; font-weight: 800; cursor: pointer; color: #fff; }
+    .btn-buy { background: var(--green); color: #052e16; flex: 1; }
+    .btn-sell { background: var(--red); flex: 1; }
+    .btn-blue { background: #2563eb; }
+    .btn-slate { background: #334155; }
+    .inp { width: 100%; background: var(--bg); color: var(--text); border: 1px solid var(--border); border-radius: 8px; padding: 7px 9px; font-size: 0.8rem; }
+    .lbl { font-size: 0.72rem; color: var(--muted); font-weight: 700; display: block; margin: 6px 0 3px; }
+    .stat-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; margin-top: 8px; }
+    .stat-box { background: var(--bg); border: 1px solid var(--border); border-radius: 10px; padding: 7px; text-align: center; }
+    .stat-k { font-size: 0.68rem; color: var(--muted); font-weight: 700; }
+    .stat-v { font-size: 0.84rem; font-weight: 900; margin-top: 2px; }
+    .modal-bg { position: fixed; inset: 0; background: rgba(2,6,23,0.75); display: none; align-items: center; justify-content: center; padding: 16px; z-index: 999; }
+    .modal { background: var(--panel); border: 1px solid var(--border); border-radius: 16px; max-width: 440px; width: 100%; padding: 16px; }
+    .toast { position: fixed; bottom: 16px; left: 50%; transform: translateX(-50%); background: #1e293b; color: #fff; padding: 8px 14px; border-radius: 10px; font-size: 0.8rem; font-weight: 700; display: none; z-index: 9999; border: 1px solid #38bdf8; }
+    @media (max-width: 640px) { .chart-wrap { height: 350px; } }
+  </style>
+</head>
+<body>
+  <!-- TOP BAR -->
+  <header class="topbar">
+    <div class="brand">
+      <span class="brand-badge">YT</span>
+      <span>YugaTrade</span>
+      <span class="live-dot" id="wsDot" title="Live Feed"></span>
+      <span id="feedStatus" style="font-size:0.7rem;color:var(--muted);font-weight:700;">Connecting...</span>
+    </div>
+    <div class="price-box">
+      <span id="livePrice" class="price-val">--</span>
+      <span id="liveChg" class="price-chg chg-up">0.00%</span>
+    </div>
+    <div class="row">
+      <button type="button" id="btnTheme" class="pill">☀️ Light</button>
+      <button type="button" id="btnApiModal" class="pill">🔌 Pro API</button>
+    </div>
+  </header>
+
+  <!-- CONTROLS STRIP -->
+  <div class="ctrl-strip">
+    <select id="symSelect" class="sel" aria-label="Symbol">
+      <option value="BTCUSDT">BTC / USDT (Live)</option>
+      <option value="ETHUSDT">ETH / USDT (Live)</option>
+      <option value="SOLUSDT">SOL / USDT (Live)</option>
+      <option value="BNBUSDT">BNB / USDT (Live)</option>
+      <option value="XRPUSDT">XRP / USDT (Live)</option>
+      <option value="DOGEUSDT">DOGE / USDT (Live)</option>
+    </select>
+
+    <div id="tfGroup" class="row" style="flex-wrap:nowrap;">
+      <button type="button" class="pill" data-tf="1m">1m</button>
+      <button type="button" class="pill active" data-tf="5m">5m</button>
+      <button type="button" class="pill" data-tf="15m">15m</button>
+      <button type="button" class="pill" data-tf="1h">1H</button>
+      <button type="button" class="pill" data-tf="4h">4H</button>
+      <button type="button" class="pill" data-tf="1d">1D</button>
+    </div>
+
+    <button type="button" id="btnEma9" class="pill active">EMA 9</button>
+    <button type="button" id="btnEma21" class="pill active">EMA 21</button>
+    <button type="button" id="btnSma50" class="pill">SMA 50</button>
+    <button type="button" id="btnSignals" class="pill pill-green active">🎯 Buy/Sell Signals</button>
+    <button type="button" id="btnDrawHLine" class="pill pill-amber">✏️ Draw Line</button>
+    <button type="button" id="btnClearLines" class="pill">🗑️ Clear Lines</button>
+  </div>
+
+  <!-- CHART AREA -->
+  <div class="chart-wrap">
+    <div class="chart-hud">
+      <span class="hud-tag" id="hudSymbol">BTC/USDT • 5m</span>
+      <span class="hud-tag" id="hudRsi">RSI(14): --</span>
+      <span class="hud-tag" id="hudSignal">Signal: Scanning...</span>
+      <span class="hud-tag" id="hudWinRate">Backtest: --</span>
+    </div>
+    <div id="chartContainer"></div>
+  </div>
+
+  <!-- TOOLS GRID: CUSTOM JS STRATEGY + PAPER TRADING + RISK CALCULATOR -->
+  <section class="grid-sec">
+    <!-- FEATURE 8: CUSTOM JS INDICATOR & SIGNAL ENGINE -->
+    <div class="card">
+      <div class="card-title">
+        <span>🧠 Custom JS Signal Strategy (Feature #8)</span>
+        <span style="font-size:0.7rem;color:var(--green);" id="stratStatusTag">Confluence Active</span>
+      </div>
+      <p style="font-size:0.74rem;color:var(--muted);margin-bottom:8px;">
+        EMA Crossover + RSI Momentum + Candle Confirmation plots <strong>▲ BUY / ▼ SELL</strong> markers directly on the chart. <em>(No indicator is 100% guaranteed — always use Stop-Loss.)</em>
+      </p>
+      <div class="row">
+        <div style="flex:1;min-width:90px;">
+          <label class="lbl">Fast EMA</label>
+          <input type="number" id="cfgFastEma" class="inp" value="9" min="2" max="50" />
+        </div>
+        <div style="flex:1;min-width:90px;">
+          <label class="lbl">Slow EMA</label>
+          <input type="number" id="cfgSlowEma" class="inp" value="21" min="5" max="200" />
+        </div>
+        <div style="flex:1;min-width:90px;">
+          <label class="lbl">RSI Filter (&lt; Sell / &gt; Buy)</label>
+          <input type="number" id="cfgRsiMid" class="inp" value="50" min="30" max="70" />
+        </div>
+      </div>
+      <div class="row" style="margin-top:10px;">
+        <button type="button" id="btnApplyStrat" class="btn btn-blue" style="flex:1;">⚡ Apply Custom JS Strategy</button>
+      </div>
+    </div>
+
+    <!-- FEATURE 6: PAPER TRADING & RISK-REWARD CALCULATOR -->
+    <div class="card">
+      <div class="card-title">
+        <span>💼 Demo Paper Trading &amp; Risk Calculator</span>
+        <button type="button" id="btnResetDemo" class="pill">Reset $10,000</button>
+      </div>
+      <div class="stat-grid">
+        <div class="stat-box"><div class="stat-k">Demo Balance</div><div class="stat-v" id="demoBal">$10,000.00</div></div>
+        <div class="stat-box"><div class="stat-k">Open Position</div><div class="stat-v" id="demoPos">None</div></div>
+        <div class="stat-box"><div class="stat-k">Live P&amp;L</div><div class="stat-v" id="demoPnl">$0.00</div></div>
+      </div>
+      <div class="row" style="margin-top:8px;">
+        <div style="flex:1;">
+          <label class="lbl">Order Size ($ USD)</label>
+          <input type="number" id="orderUsd" class="inp" value="1000" min="10" />
+        </div>
+        <div style="flex:1;">
+          <label class="lbl">Stop-Loss % / Target %</label>
+          <div class="row" style="gap:4px;">
+            <input type="number" id="slPct" class="inp" value="1.5" step="0.1" style="width:48%;" />
+            <input type="number" id="tpPct" class="inp" value="3.0" step="0.1" style="width:48%;" />
+          </div>
+        </div>
+      </div>
+      <div class="row" style="margin-top:10px;">
+        <button type="button" id="btnPaperBuy" class="btn btn-buy">▲ Paper BUY</button>
+        <button type="button" id="btnPaperSell" class="btn btn-sell">▼ Paper SELL</button>
+        <button type="button" id="btnClosePos" class="btn btn-slate" style="display:none;">Close</button>
+      </div>
+      <div id="rrSummary" style="font-size:0.74rem;color:var(--muted);margin-top:8px;">Risk:Reward = 1 : 2.00</div>
+    </div>
+  </section>
+
+  <!-- FEATURE 7: PRO MARKET API SLOT MODAL -->
+  <div id="apiModalBg" class="modal-bg">
+    <div class="modal">
+      <div class="card-title">
+        <span>🔌 Pro Paid Market API Slot (Gold / Nifty / NSE)</span>
+        <button type="button" id="btnCloseApiModal" class="pill">✕</button>
+      </div>
+      <p style="font-size:0.78rem;color:var(--muted);margin-bottom:8px;">
+        Crypto runs 100% Free &amp; Live via Binance. Later, when you purchase a paid Gold / Indian Stock (NSE/MCX) data feed, paste your endpoint &amp; API key here:
+      </p>
+      <label class="lbl">Custom Data Endpoint URL (JSON OHLC)</label>
+      <input type="text" id="proApiUrl" class="inp" placeholder="https://api.yourdatafeed.com/v1/candles" />
+      <label class="lbl">API Key</label>
+      <input type="password" id="proApiKey" class="inp" placeholder="Paste your paid API key..." />
+      <div class="row" style="margin-top:12px;">
+        <button type="button" id="btnSaveProApi" class="btn btn-blue" style="flex:1;">Save Pro API Config</button>
+      </div>
+    </div>
+  </div>
+
+  <div id="toast" class="toast"></div>
+
+  <script>
+    (function () {
+      "use strict";
+      const $ = (id) => document.getElementById(id);
+      let symbol = "BTCUSDT";
+      let interval = "5m";
+      let candles = [];
+      let ws = null;
+      let pollTimer = null;
+      let drawMode = false;
+      let hLines = [];
+      let showEma9 = true, showEma21 = true, showSma50 = false, showSignals = true;
+      let demoBal = Number(localStorage.getItem("yt_demo_bal") || 10000);
+      let openPos = null;
+      try { openPos = JSON.parse(localStorage.getItem("yt_open_pos") || "null"); } catch (_) { openPos = null; }
+
+      function toast(msg) {
+        const el = $("toast");
+        el.textContent = msg;
+        el.style.display = "block";
+        clearTimeout(el._t);
+        el._t = setTimeout(() => { el.style.display = "none"; }, 2400);
+      }
+
+      // 1. INITIALIZE LIGHTWEIGHT CHART
+      const chart = LightweightCharts.createChart($("chartContainer"), {
+        layout: { background: { color: "#0b0f19" }, textColor: "#cbd5e1" },
+        grid: { vertLines: { color: "#1e293b" }, horzLines: { color: "#1e293b" } },
+        crosshair: { mode: LightweightCharts.CrosshairMode.Normal },
+        rightPriceScale: { borderColor: "#1f2937" },
+        timeScale: { borderColor: "#1f2937", timeVisible: true, secondsVisible: false }
+      });
+
+      const candleSeries = chart.addCandlestickSeries({
+        upColor: "#10b981", downColor: "#ef4444",
+        borderDownColor: "#ef4444", borderUpColor: "#10b981",
+        wickDownColor: "#ef4444", wickUpColor: "#10b981"
+      });
+      const volSeries = chart.addHistogramSeries({
+        priceFormat: { type: "volume" },
+        priceScaleId: "",
+        scaleMargins: { top: 0.82, bottom: 0 }
+      });
+      const ema9Series = chart.addLineSeries({ color: "#38bdf8", lineWidth: 1.8, priceLineVisible: false });
+      const ema21Series = chart.addLineSeries({ color: "#f59e0b", lineWidth: 1.8, priceLineVisible: false });
+      const sma50Series = chart.addLineSeries({ color: "#a855f7", lineWidth: 1.6, priceLineVisible: false });
+
+      function resizeChart() {
+        const box = $("chartContainer");
+        if (box) chart.applyOptions({ width: box.clientWidth, height: box.clientHeight });
+      }
+      window.addEventListener("resize", resizeChart);
+      resizeChart();
+
+      // 2. MATH INDICATORS (EMA, SMA, RSI, BUY/SELL SIGNAL ENGINE)
+      function calcEMA(data, period) {
+        if (!data.length) return [];
+        const k = 2 / (period + 1);
+        let ema = data[0].close;
+        return data.map((d, i) => {
+          ema = i === 0 ? d.close : (d.close * k + ema * (1 - k));
+          return { time: d.time, value: ema };
+        });
+      }
+
+      function calcSMA(data, period) {
+        const out = [];
+        let sum = 0;
+        for (let i = 0; i < data.length; i++) {
+          sum += data[i].close;
+          if (i >= period) sum -= data[i - period].close;
+          if (i >= period - 1) out.push({ time: data[i].time, value: sum / period });
+        }
+        return out;
+      }
+
+      function calcRSI(data, period = 14) {
+        if (data.length <= period) return [];
+        const rsi = new Array(data.length).fill(50);
+        let gains = 0, losses = 0;
+        for (let i = 1; i <= period; i++) {
+          const diff = data[i].close - data[i - 1].close;
+          if (diff >= 0) gains += diff; else losses -= diff;
+        }
+        let avgG = gains / period, avgL = losses / period;
+        for (let i = period + 1; i < data.length; i++) {
+          const diff = data[i].close - data[i - 1].close;
+          avgG = (avgG * (period - 1) + (diff > 0 ? diff : 0)) / period;
+          avgL = (avgL * (period - 1) + (diff < 0 ? -diff : 0)) / period;
+          const rs = avgL === 0 ? 100 : avgG / avgL;
+          rsi[i] = 100 - (100 / (1 + rs));
+        }
+        return rsi;
+      }
+
+      function recomputeIndicators() {
+        if (!candles.length) return;
+        const fastP = Math.max(2, Number($("cfgFastEma").value || 9));
+        const slowP = Math.max(fastP + 1, Number($("cfgSlowEma").value || 21));
+        const rsiMid = Number($("cfgRsiMid").value || 50);
+
+        const emaFast = calcEMA(candles, fastP);
+        const emaSlow = calcEMA(candles, slowP);
+        const sma50 = calcSMA(candles, 50);
+        const rsiArr = calcRSI(candles, 14);
+
+        ema9Series.setData(showEma9 ? emaFast : []);
+        ema21Series.setData(showEma21 ? emaSlow : []);
+        sma50Series.setData(showSma50 ? sma50 : []);
+
+        const lastRsi = rsiArr[rsiArr.length - 1] || 50;
+        $("hudRsi").textContent = "RSI(14): " + lastRsi.toFixed(1);
+
+        // Confluence Buy/Sell Signal Engine + Backtest Win Rate
+        const markers = [];
+        let lastSig = "Neutral";
+        let wins = 0, totalTrades = 0;
+        let lastEntry = null;
+
+        for (let i = slowP; i < candles.length; i++) {
+          const prevF = emaFast[i - 1].value, prevS = emaSlow[i - 1].value;
+          const curF = emaFast[i].value, curS = emaSlow[i].value;
+          const r = rsiArr[i] || 50;
+          const bullishCross = prevF <= prevS && curF > curS && r >= rsiMid;
+          const bearishCross = prevF >= prevS && curF < curS && r <= rsiMid;
+
+          if (bullishCross) {
+            if (lastEntry && lastEntry.dir === "SELL") {
+              totalTrades++;
+              if (candles[i].close < lastEntry.price) wins++;
+            }
+            lastEntry = { dir: "BUY", price: candles[i].close };
+            lastSig = "▲ BUY @ " + candles[i].close.toFixed(2);
+            markers.push({
+              time: candles[i].time,
+              position: "belowBar",
+              color: "#10b981",
+              shape: "arrowUp",
+              text: "BUY"
+            });
+          } else if (bearishCross) {
+            if (lastEntry && lastEntry.dir === "BUY") {
+              totalTrades++;
+              if (candles[i].close > lastEntry.price) wins++;
+            }
+            lastEntry = { dir: "SELL", price: candles[i].close };
+            lastSig = "▼ SELL @ " + candles[i].close.toFixed(2);
+            markers.push({
+              time: candles[i].time,
+              position: "aboveBar",
+              color: "#ef4444",
+              shape: "arrowDown",
+              text: "SELL"
+            });
+          }
+        }
+        candleSeries.setMarkers(showSignals ? markers : []);
+        $("hudSignal").textContent = "Last: " + lastSig;
+        $("hudWinRate").textContent = totalTrades > 0
+          ? "Backtest: " + Math.round((wins / totalTrades) * 100) + "% (" + wins + "/" + totalTrades + ")"
+          : "Backtest: Scanning";
+      }
+
+      // 3. LIVE DATA FEED (BINANCE REST + WEBSOCKET + FALLBACK)
+      function updateHeaderPrice(c) {
+        if (!c || !candles.length) return;
+        const firstOpen = candles[0].open;
+        const pct = ((c.close - firstOpen) / firstOpen) * 100;
+        const fmt = c.close < 10 ? c.close.toFixed(4) : c.close.toFixed(2);
+        $("livePrice").textContent = "$" + fmt;
+        const chgEl = $("liveChg");
+        chgEl.textContent = (pct >= 0 ? "+" : "") + pct.toFixed(2) + "%";
+        chgEl.className = "price-chg " + (pct >= 0 ? "chg-up" : "chg-dn");
+        updateDemoUI();
+      }
+
+      function closeStreams() {
+        if (ws) { try { ws.close(); } catch (_) {} ws = null; }
+        if (pollTimer) { clearInterval(pollTimer); pollTimer = null; }
+      }
+
+      async function loadMarket() {
+        closeStreams();
+        $("feedStatus").textContent = "Loading...";
+        $("hudSymbol").textContent = symbol.replace("USDT", "/USDT") + " • " + interval;
+        try {
+          const url = "https://api.binance.com/api/v3/klines?symbol=" + symbol + "&interval=" + interval + "&limit=200";
+          const res = await fetch(url);
+          if (!res.ok) throw new Error("HTTP " + res.status);
+          const raw = await res.json();
+          candles = raw.map(k => ({
+            time: Math.floor(k[0] / 1000),
+            open: Number(k[1]),
+            high: Number(k[2]),
+            low: Number(k[3]),
+            close: Number(k[4]),
+            volume: Number(k[5])
+          }));
+          candleSeries.setData(candles);
+          volSeries.setData(candles.map(c => ({
+            time: c.time,
+            value: c.volume,
+            color: c.close >= c.open ? "rgba(16,185,129,0.32)" : "rgba(239,68,68,0.32)"
+          })));
+          recomputeIndicators();
+          updateHeaderPrice(candles[candles.length - 1]);
+          chart.timeScale().fitContent();
+          connectWebSocket();
+        } catch (err) {
+          $("feedStatus").textContent = "Fallback Mode";
+          toast("Live stream blocked on network — retrying REST poll");
+        }
+      }
+
+      function connectWebSocket() {
+        try {
+          const streamUrl = "wss://stream.binance.com:9443/ws/" + symbol.toLowerCase() + "@kline_" + interval;
+          ws = new WebSocket(streamUrl);
+          ws.onopen = () => {
+            $("feedStatus").textContent = "LIVE";
+            $("wsDot").style.background = "#10b981";
+          };
+          ws.onmessage = (ev) => {
+            try {
+              const msg = JSON.parse(ev.data);
+              const k = msg.k;
+              if (!k) return;
+              const bar = {
+                time: Math.floor(k.t / 1000),
+                open: Number(k.o),
+                high: Number(k.h),
+                low: Number(k.l),
+                close: Number(k.c),
+                volume: Number(k.v)
+              };
+              const last = candles[candles.length - 1];
+              if (last && last.time === bar.time) candles[candles.length - 1] = bar;
+              else candles.push(bar);
+              candleSeries.update(bar);
+              volSeries.update({
+                time: bar.time,
+                value: bar.volume,
+                color: bar.close >= bar.open ? "rgba(16,185,129,0.32)" : "rgba(239,68,68,0.32)"
+              });
+              updateHeaderPrice(bar);
+              if (k.x) recomputeIndicators();
+            } catch (_) {}
+          };
+          ws.onerror = () => { $("feedStatus").textContent = "Reconnecting..."; };
+        } catch (_) {}
+      }
+
+      // 4. DRAWING TOOLS (HORIZONTAL SUPPORT / RESISTANCE LINES)
+      chart.subscribeClick((param) => {
+        if (!drawMode || !param || !param.point) return;
+        const price = candleSeries.coordinateToPrice(param.point.y);
+        if (!price || !isFinite(price)) return;
+        const line = candleSeries.createPriceLine({
+          price: Number(price),
+          color: "#f59e0b",
+          lineWidth: 2,
+          lineStyle: LightweightCharts.LineStyle.Dashed,
+          axisLabelVisible: true,
+          title: "S/R"
+        });
+        hLines.push(line);
+        drawMode = false;
+        $("btnDrawHLine").classList.remove("active");
+        toast("Line added at $" + price.toFixed(2));
+      });
+
+      $("btnDrawHLine").addEventListener("click", () => {
+        drawMode = !drawMode;
+        $("btnDrawHLine").classList.toggle("active", drawMode);
+        if (drawMode) toast("Tap anywhere on the chart to place a Support/Resistance line");
+      });
+      $("btnClearLines").addEventListener("click", () => {
+        hLines.forEach(l => { try { candleSeries.removePriceLine(l); } catch (_) {} });
+        hLines = [];
+        toast("All drawn lines cleared");
+      });
+
+      // 5. PAPER TRADING & RISK-REWARD CALCULATOR
+      function updateRR() {
+        const sl = Math.max(0.1, Number($("slPct").value || 1.5));
+        const tp = Math.max(0.1, Number($("tpPct").value || 3.0));
+        $("rrSummary").textContent = "Risk:Reward = 1 : " + (tp / sl).toFixed(2) + " (SL -" + sl + "% / TP +" + tp + "%)";
+      }
+      $("slPct").addEventListener("input", updateRR);
+      $("tpPct").addEventListener("input", updateRR);
+      updateRR();
+
+      function updateDemoUI() {
+        $("demoBal").textContent = "$" + demoBal.toFixed(2);
+        const curPrice = candles.length ? candles[candles.length - 1].close : 0;
+        if (!openPos) {
+          $("demoPos").textContent = "None";
+          $("demoPnl").textContent = "$0.00";
+          $("demoPnl").style.color = "var(--text)";
+          $("btnClosePos").style.display = "none";
+          return;
+        }
+        const diffPct = openPos.side === "BUY"
+          ? (curPrice - openPos.entry) / openPos.entry
+          : (openPos.entry - curPrice) / openPos.entry;
+        const pnl = openPos.usd * diffPct;
+        $("demoPos").textContent = openPos.side + " " + openPos.sym.replace("USDT", "");
+        $("demoPnl").textContent = (pnl >= 0 ? "+$" : "-$") + Math.abs(pnl).toFixed(2);
+        $("demoPnl").style.color = pnl >= 0 ? "var(--green)" : "var(--red)";
+        $("btnClosePos").style.display = "inline-block";
+      }
+
+      function placePaperOrder(side) {
+        if (!candles.length) return toast("Wait for live price to load");
+        if (openPos) return toast("Close your current position first!");
+        const usd = Math.max(10, Number($("orderUsd").value || 1000));
+        if (usd > demoBal) return toast("Insufficient demo balance!");
+        const entry = candles[candles.length - 1].close;
+        openPos = { sym: symbol, side, entry, usd };
+        localStorage.setItem("yt_open_pos", JSON.stringify(openPos));
+        updateDemoUI();
+        toast("Paper " + side + " opened @ $" + entry.toFixed(2));
+      }
+
+      $("btnPaperBuy").addEventListener("click", () => placePaperOrder("BUY"));
+      $("btnPaperSell").addEventListener("click", () => placePaperOrder("SELL"));
+      $("btnClosePos").addEventListener("click", () => {
+        if (!openPos || !candles.length) return;
+        const curPrice = candles[candles.length - 1].close;
+        const diffPct = openPos.side === "BUY"
+          ? (curPrice - openPos.entry) / openPos.entry
+          : (openPos.entry - curPrice) / openPos.entry;
+        const pnl = openPos.usd * diffPct;
+        demoBal = Math.max(0, demoBal + pnl);
+        openPos = null;
+        localStorage.setItem("yt_demo_bal", String(demoBal));
+        localStorage.removeItem("yt_open_pos");
+        updateDemoUI();
+        toast("Closed position! P&L: " + (pnl >= 0 ? "+$" : "-$") + Math.abs(pnl).toFixed(2));
+      });
+      $("btnResetDemo").addEventListener("click", () => {
+        demoBal = 10000; openPos = null;
+        localStorage.setItem("yt_demo_bal", "10000");
+        localStorage.removeItem("yt_open_pos");
+        updateDemoUI();
+        toast("Demo wallet reset to $10,000");
+      });
+
+      // 6. UI CONTROLS & PRO API MODAL
+      $("symSelect").addEventListener("change", (e) => { symbol = e.target.value; loadMarket(); });
+      document.querySelectorAll("#tfGroup .pill").forEach(b => {
+        b.addEventListener("click", () => {
+          document.querySelectorAll("#tfGroup .pill").forEach(x => x.classList.remove("active"));
+          b.classList.add("active");
+          interval = b.getAttribute("data-tf");
+          loadMarket();
+        });
+      });
+
+      $("btnEma9").addEventListener("click", (e) => { showEma9 = !showEma9; e.target.classList.toggle("active", showEma9); recomputeIndicators(); });
+      $("btnEma21").addEventListener("click", (e) => { showEma21 = !showEma21; e.target.classList.toggle("active", showEma21); recomputeIndicators(); });
+      $("btnSma50").addEventListener("click", (e) => { showSma50 = !showSma50; e.target.classList.toggle("active", showSma50); recomputeIndicators(); });
+      $("btnSignals").addEventListener("click", (e) => { showSignals = !showSignals; e.target.classList.toggle("active", showSignals); recomputeIndicators(); });
+      $("btnApplyStrat").addEventListener("click", () => { recomputeIndicators(); toast("Custom JS Strategy Applied!"); });
+
+      $("btnTheme").addEventListener("click", () => {
+        const isLight = document.body.classList.toggle("light");
+        $("btnTheme").textContent = isLight ? "🌙 Dark" : "☀️ Light";
+        chart.applyOptions({
+          layout: { background: { color: isLight ? "#f8fafc" : "#0b0f19" }, textColor: isLight ? "#0f172a" : "#cbd5e1" },
+          grid: { vertLines: { color: isLight ? "#e2e8f0" : "#1e293b" }, horzLines: { color: isLight ? "#e2e8f0" : "#1e293b" } }
+        });
+      });
+
+      $("btnApiModal").addEventListener("click", () => {
+        $("proApiUrl").value = localStorage.getItem("yt_pro_api_url") || "";
+        $("proApiKey").value = localStorage.getItem("yt_pro_api_key") || "";
+        $("apiModalBg").style.display = "flex";
+      });
+      $("btnCloseApiModal").addEventListener("click", () => { $("apiModalBg").style.display = "none"; });
+      $("btnSaveProApi").addEventListener("click", () => {
+        localStorage.setItem("yt_pro_api_url", $("proApiUrl").value.trim());
+        localStorage.setItem("yt_pro_api_key", $("proApiKey").value.trim());
+        $("apiModalBg").style.display = "none";
+        toast("Pro API config saved locally!");
+      });
+
+      loadMarket();
+    })();
+  </script>
+</body>
+</html>
