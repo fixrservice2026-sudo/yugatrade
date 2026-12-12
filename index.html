@@ -6,6 +6,9 @@
   <title>YugaTrade — Live Crypto Charts, Custom JS Signals &amp; Pro Tools Free</title>
   <meta name="description" content="YugaTrade by FixrService: Free Pro-grade crypto charts, Bar Replay, 2x Split View, Custom JS Signals, Screener, Risk Box, Trade Journal &amp; Paper Trading." />
   <script src="https://unpkg.com/lightweight-charts@4.2.0/dist/lightweight-charts.standalone.production.js"></script>
+  <!-- GOOGLE ADSENSE: Replace ca-pub-YOUR_PUBLISHER_ID with your real AdSense Publisher ID -->
+  <meta name="google-adsense-account" content="ca-pub-YOUR_PUBLISHER_ID" />
+  <script async src="https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=ca-pub-YOUR_PUBLISHER_ID" crossorigin="anonymous"></script>
   <style>
     :root {
       --bg: #0b0f19;
@@ -43,10 +46,28 @@
     .pill.active { background: #2563eb; color: #fff; border-color: #2563eb; }
     .pill-green.active { background: var(--green); color: #052e16; border-color: var(--green); }
     .pill-amber.active { background: var(--amber); color: #0f172a; border-color: var(--amber); }
-    .chart-wrap { position: relative; width: 100%; height: 420px; background: var(--bg); border-bottom: 1px solid var(--border); }
+    .chart-wrap { position: relative; width: 100%; height: 420px; background: var(--bg); border-bottom: 1px solid var(--border); overflow: hidden; }
     .chart-wrap.fullscreen { position: fixed; inset: 0; width: 100vw; height: 100vh !important; z-index: 950; border: none; }
-    #chartContainer { width: 100%; height: 100%; }
-    .chart-hud { position: absolute; top: 8px; left: 10px; z-index: 10; pointer-events: none; display: flex; flex-wrap: wrap; gap: 6px; font-size: 0.72rem; font-weight: 700; max-width: calc(100% - 80px); }
+    .left-sb { position: absolute; top: 0; left: 0; bottom: 0; width: 38px; z-index: 22; background: var(--panel); border-right: 1px solid var(--border); display: flex; flex-direction: column; align-items: center; gap: 4px; padding: 6px 2px; overflow-y: auto; }
+    .sb-btn { width: 30px; height: 28px; border: 1px solid transparent; border-radius: 7px; background: transparent; color: var(--muted); font-size: 0.84rem; font-weight: 800; cursor: pointer; display: flex; align-items: center; justify-content: center; flex-shrink: 0; }
+    .sb-btn.active { background: #2563eb; color: #fff; border-color: #38bdf8; }
+    .sb-btn.on { color: var(--amber); border-color: var(--amber); }
+    .sb-sep { width: 22px; height: 1px; background: var(--border); margin: 2px 0; flex-shrink: 0; }
+    .chart-wrap.sb-hidden .left-sb { display: none; }
+    .sb-open-btn { display: none; position: absolute; top: 8px; left: 8px; z-index: 23; }
+    .chart-wrap.sb-hidden .sb-open-btn { display: inline-flex; }
+    #chartContainer { position: absolute; top: 0; left: 38px; width: calc(100% - 38px); height: 100%; }
+    .chart-wrap.sb-hidden #chartContainer { left: 0; width: 100%; }
+    #drawCanvas { position: absolute; top: 0; left: 38px; width: calc(100% - 38px); height: 100%; z-index: 15; pointer-events: none; }
+    .chart-wrap.sb-hidden #drawCanvas { left: 0; width: 100%; }
+    #drawCanvas.drawing { pointer-events: auto; touch-action: none; cursor: crosshair; }
+    .chart-hud { position: absolute; top: 8px; left: 46px; z-index: 16; pointer-events: none; display: flex; flex-wrap: wrap; gap: 6px; font-size: 0.72rem; font-weight: 700; max-width: calc(100% - 115px); }
+    .chart-wrap.sb-hidden .chart-hud { left: 44px; }
+    .yt-watermark { position: absolute; bottom: 32px; left: 46px; z-index: 14; pointer-events: none; display: flex; align-items: center; gap: 5px; opacity: 0.72; background: rgba(15,23,42,0.55); padding: 3px 8px; border-radius: 7px; border: 1px solid rgba(148,163,184,0.22); }
+    .chart-wrap.sb-hidden .yt-watermark { left: 10px; }
+    .yt-wm-badge { background: linear-gradient(135deg, #2563eb, #10b981); color: #fff; font-size: 0.65rem; font-weight: 900; padding: 1px 5px; border-radius: 4px; }
+    .yt-wm-txt { font-size: 0.72rem; font-weight: 900; color: #e2e8f0; letter-spacing: -0.02em; }
+    .ist-bar { background: var(--panel); border-bottom: 1px solid var(--border); padding: 4px 12px; display: flex; align-items: center; justify-content: space-between; font-size: 0.72rem; color: var(--muted); font-weight: 700; }
     .hud-tag { background: rgba(15,23,42,0.82); color: #e2e8f0; border: 1px solid rgba(148,163,184,0.22); padding: 3px 8px; border-radius: 6px; backdrop-filter: blur(4px); }
     .fs-bar { display: none; position: absolute; bottom: 12px; left: 50%; transform: translateX(-50%); z-index: 25; background: rgba(15,23,42,0.92); border: 1px solid rgba(148,163,184,0.3); border-radius: 12px; padding: 6px 10px; gap: 6px; align-items: center; flex-wrap: wrap; max-width: 94vw; }
     .chart-wrap.fullscreen .fs-bar { display: flex; }
@@ -77,6 +98,10 @@
     .modal-bg { position: fixed; inset: 0; background: rgba(2,6,23,0.75); display: none; align-items: center; justify-content: center; padding: 16px; z-index: 999; }
     .modal { background: var(--panel); border: 1px solid var(--border); border-radius: 16px; max-width: 450px; width: 100%; padding: 16px; max-height: 85vh; overflow-y: auto; }
     .toast { position: fixed; bottom: 16px; left: 50%; transform: translateX(-50%); background: #1e293b; color: #fff; padding: 8px 14px; border-radius: 10px; font-size: 0.8rem; font-weight: 700; display: none; z-index: 9999; border: 1px solid #38bdf8; max-width: 92vw; text-align: center; }
+    .ad-wrap { max-width: 1240px; width: calc(100% - 24px); margin: 8px auto 0; background: var(--panel); border: 1px solid var(--border); border-radius: 12px; padding: 6px 10px; text-align: center; min-height: 92px; display: flex; flex-direction: column; justify-content: center; }
+    .ad-lbl { font-size: 0.62rem; color: var(--muted); text-transform: uppercase; letter-spacing: 0.06em; margin-bottom: 4px; }
+    .foot-links { display: flex; justify-content: center; gap: 12px; flex-wrap: wrap; margin-bottom: 6px; }
+    .foot-links a, .foot-links button { background: none; border: none; color: var(--accent); font-size: 0.72rem; font-weight: 700; cursor: pointer; text-decoration: underline; }
     .foot { text-align: center; padding: 10px 12px 18px; font-size: 0.7rem; color: var(--muted); }
     @media (max-width: 640px) { .chart-wrap { height: 340px; } }
   </style>
@@ -136,15 +161,39 @@
     <button type="button" id="btnFullScreen" class="pill active">⛶ Full</button>
   </div>
 
-  <!-- MAIN CHART AREA (WITH FEATURE #9 FULLSCREEN LOCK) -->
+  <!-- MAIN CHART AREA (WITH LEFT SIDEBAR #19-#24, YT WATERMARK, FULLSCREEN #9) -->
   <div id="chartWrap" class="chart-wrap">
+    <aside id="leftSidebar" class="left-sb" aria-label="Drawing Tools">
+      <button type="button" class="sb-btn active" data-tool="cursor" title="Crosshair / Pan">+</button>
+      <button type="button" class="sb-btn" data-tool="trend" title="2-Point Trendline">📈</button>
+      <button type="button" class="sb-btn" data-tool="fib" title="Fibonacci Retracement">🌀</button>
+      <button type="button" class="sb-btn" data-tool="measure" title="Measure / Ruler">📏</button>
+      <button type="button" class="sb-btn" data-tool="brush" title="Freehand Brush">🖌️</button>
+      <button type="button" class="sb-btn" data-tool="text" title="Text Annotation">T</button>
+      <div class="sb-sep"></div>
+      <button type="button" id="btnSbMagnet" class="sb-btn" title="Magnet Snap OHLC">🧲</button>
+      <button type="button" id="btnSbLock" class="sb-btn" title="Lock Drawings">🔒</button>
+      <button type="button" id="btnSbHide" class="sb-btn" title="Hide/Show Drawings">👁️</button>
+      <button type="button" id="btnSbSave" class="sb-btn" title="Save Layout">💾</button>
+      <button type="button" id="btnSbClear" class="sb-btn" title="Clear Drawings">🗑️</button>
+      <button type="button" id="btnSbCollapse" class="sb-btn" title="Hide Sidebar">◀</button>
+    </aside>
+    <button type="button" id="btnSbOpen" class="pill sb-open-btn" title="Show Drawing Sidebar">📐</button>
+
     <div class="chart-hud">
       <span class="hud-tag" id="hudSymbol">BTC/USDT • 5m</span>
       <span class="hud-tag" id="hudRsi">RSI(14): --</span>
       <span class="hud-tag" id="hudSignal">Signal: Scanning...</span>
       <span class="hud-tag" id="hudWinRate">Backtest: --</span>
     </div>
+
+    <div class="yt-watermark">
+      <span class="yt-wm-badge">YT</span>
+      <span class="yt-wm-txt">YugaTrade</span>
+    </div>
+
     <div id="chartContainer"></div>
+    <canvas id="drawCanvas"></canvas>
     <div class="fs-bar">
       <button type="button" class="pill fs-tf" data-tf="1m">1m</button>
       <button type="button" class="pill fs-tf" data-tf="5m">5m</button>
@@ -154,6 +203,12 @@
       <button type="button" id="btnFsSell" class="pill" style="background:var(--red);color:#fff;border-color:var(--red);">▼ SELL</button>
       <button type="button" id="btnExitFull" class="pill" style="background:#ef4444;color:#fff;border-color:#ef4444;">✕ Exit Full</button>
     </div>
+  </div>
+
+  <!-- FEATURE #25: LIVE IST CLOCK BAR -->
+  <div class="ist-bar">
+    <span id="drawStatusTxt">Tool: Crosshair (Pan/Zoom)</span>
+    <span id="istClock">🕒 --:--:-- UTC+5:30</span>
   </div>
 
   <!-- FEATURE #11: BAR REPLAY CONTROLS -->
@@ -195,6 +250,12 @@
   <div class="reason-strip">
     <div id="signalExplainBox" style="flex:1;line-height:1.4;">🗣️ Signal Reason: Scanning live candles...</div>
     <button type="button" id="btnLangToggle" class="pill">தமிழ் / EN</button>
+  </div>
+
+  <!-- GOOGLE ADSENSE SLOT #1 (NON-STICKY, ZERO CHART OVERLAP) -->
+  <div class="ad-wrap">
+    <div class="ad-lbl">Advertisement</div>
+    <ins class="adsbygoogle" style="display:block;min-height:70px;" data-ad-client="ca-pub-YOUR_PUBLISHER_ID" data-ad-slot="YOUR_AD_SLOT_1" data-ad-format="horizontal" data-full-width-responsive="true"></ins>
   </div>
 
   <!-- TOOLS GRID -->
@@ -314,6 +375,22 @@ return null;</textarea>
         </table>
       </div>
     </div>
+    <!-- EDUCATIONAL GUIDE & ADSENSE COMPLIANCE CONTENT -->
+    <div class="card">
+      <div class="card-title">
+        <span>📘 YugaTrade Learning &amp; Risk Guide</span>
+        <span style="font-size:0.68rem;color:var(--muted);">Educational</span>
+      </div>
+      <div style="font-size:0.76rem;color:var(--muted);line-height:1.5;display:flex;flex-direction:column;gap:6px;">
+        <p><b style="color:var(--text);">1. Trend &amp; Momentum:</b> Use EMA 9/21 crossovers with RSI(14) above 50 for bullish bias and below 50 for bearish bias.</p>
+        <p><b style="color:var(--text);">2. Risk Management:</b> Always set Stop-Loss &amp; Target (1:2 Risk-to-Reward minimum) and never risk more than 2–5% per trade.</p>
+        <p><b style="color:var(--text);">3. Paper Practice First:</b> Test your own JavaScript rules in Bar Replay &amp; Demo Paper Trading before using real capital.</p>
+      </div>
+      <div style="margin-top:10px;border-top:1px solid var(--border);padding-top:8px;text-align:center;">
+        <div class="ad-lbl">Sponsored</div>
+        <ins class="adsbygoogle" style="display:block;min-height:80px;" data-ad-client="ca-pub-YOUR_PUBLISHER_ID" data-ad-slot="YOUR_AD_SLOT_2" data-ad-format="auto" data-full-width-responsive="true"></ins>
+      </div>
+    </div>
   </section>
 
   <!-- TECHNICALS MODAL -->
@@ -380,8 +457,27 @@ return null;</textarea>
     </div>
   </div>
 
+  <!-- ADSENSE PRIVACY & FINANCIAL DISCLAIMER MODAL -->
+  <div id="legalModalBg" class="modal-bg">
+    <div class="modal">
+      <div class="card-title">
+        <span id="legalModalTitle">Privacy Policy</span>
+        <button type="button" id="btnCloseLegal" class="pill">✕</button>
+      </div>
+      <div id="legalModalBody" style="font-size:0.78rem;color:var(--muted);line-height:1.55;"></div>
+    </div>
+  </div>
+
   <div id="toast" class="toast"></div>
-  <footer class="foot">YugaTrade by FixrService • Charting engine powered by TradingView Lightweight Charts™ (Apache-2.0) • Educational &amp; Paper Trading Tool</footer>
+  <footer class="foot">
+    <div class="foot-links">
+      <button type="button" id="btnPrivacyModal">Privacy Policy</button>
+      <button type="button" id="btnDisclaimerModal">Financial Disclaimer</button>
+      <a href="https://fixrservice.in/about.html" target="_blank" rel="noopener">About &amp; Contact</a>
+      <a href="mailto:support@fixrservice.in">support@fixrservice.in</a>
+    </div>
+    <div>YugaTrade by FixrService • Charting engine powered by TradingView Lightweight Charts™ (Apache-2.0) • Educational &amp; Paper Trading Tool</div>
+  </footer>
 
   <script>
     (function () {
@@ -404,6 +500,12 @@ return null;</textarea>
       let inReplay = false, fullCandles = [], replayIdx = 0, replayTimer = null;
       // Split chart state (#10)
       let splitChart = null, splitCandleSeries = null, splitOn = false;
+      // Drawing Canvas state (#19-#24) - declared before resizeChart() to avoid TDZ
+      const dCanvas = $("drawCanvas");
+      const dCtx = dCanvas.getContext("2d");
+      let activeTool = "cursor", magnetOn = false, lockDraw = false, hideDraw = false;
+      let drawings = JSON.parse(localStorage.getItem("yt_drawings_" + symbol) || "[]");
+      let pendingPt = null, activeBrush = null;
 
       function toast(msg) {
         const t = $("toast");
@@ -419,7 +521,17 @@ return null;</textarea>
         grid: { vertLines: { color: "#1e293b" }, horzLines: { color: "#1e293b" } },
         crosshair: { mode: LightweightCharts.CrosshairMode.Normal },
         rightPriceScale: { borderColor: "#334155" },
-        timeScale: { borderColor: "#334155", timeVisible: true, secondsVisible: false }
+        localization: {
+          timeFormatter: (t) => new Date(t * 1000).toLocaleString("en-IN", { day: "2-digit", month: "short", hour: "2-digit", minute: "2-digit", hour12: false })
+        },
+        timeScale: {
+          borderColor: "#334155", timeVisible: true, secondsVisible: false,
+          tickMarkFormatter: (t, type) => {
+            const d = new Date(t * 1000);
+            if (type <= 2) return d.toLocaleDateString("en-IN", { day: "2-digit", month: "short" });
+            return d.toLocaleTimeString("en-IN", { hour: "2-digit", minute: "2-digit", hour12: false });
+          }
+        }
       });
       const candleSeries = chart.addCandlestickSeries({
         upColor: "#10b981", downColor: "#ef4444", borderVisible: false,
@@ -438,7 +550,7 @@ return null;</textarea>
 
       function resizeChart() {
         const box = $("chartContainer");
-        if (box) chart.applyOptions({ width: box.clientWidth, height: box.clientHeight });
+        if (box) { chart.applyOptions({ width: box.clientWidth, height: box.clientHeight }); if (typeof syncCanvasSize === 'function') syncCanvasSize(); }
         if (splitChart && $("chartContainer2")) {
           splitChart.applyOptions({ width: $("chartContainer2").clientWidth, height: $("chartContainer2").clientHeight });
         }
@@ -798,7 +910,17 @@ return null;</textarea>
           splitChart = LightweightCharts.createChart($("chartContainer2"), {
             layout: { attributionLogo: false, background: { color: "#0b0f19" }, textColor: "#cbd5e1" },
             grid: { vertLines: { color: "#1e293b" }, horzLines: { color: "#1e293b" } },
-            timeScale: { borderColor: "#334155", timeVisible: true }
+            localization: {
+              timeFormatter: (t) => new Date(t * 1000).toLocaleString("en-IN", { day: "2-digit", month: "short", hour: "2-digit", minute: "2-digit", hour12: false })
+            },
+            timeScale: {
+              borderColor: "#334155", timeVisible: true,
+              tickMarkFormatter: (t, type) => {
+                const d = new Date(t * 1000);
+                if (type <= 2) return d.toLocaleDateString("en-IN", { day: "2-digit", month: "short" });
+                return d.toLocaleTimeString("en-IN", { hour: "2-digit", minute: "2-digit", hour12: false });
+              }
+            }
           });
           splitCandleSeries = splitChart.addCandlestickSeries({ upColor: "#10b981", downColor: "#ef4444", borderVisible: false, wickUpColor: "#10b981", wickDownColor: "#ef4444" });
         }
@@ -1032,7 +1154,7 @@ return null;</textarea>
       });
 
       // 10. UI CONTROLS & MODALS (CLEAN TOP-LEVEL LISTENERS)
-      $("symSelect").addEventListener("change", (e) => { symbol = e.target.value; loadMarket(); });
+      $("symSelect").addEventListener("change", (e) => { symbol = e.target.value; drawings = JSON.parse(localStorage.getItem("yt_drawings_" + symbol) || "[]"); loadMarket(); setTimeout(renderDrawings, 300); });
       document.querySelectorAll("#tfGroup .pill").forEach(b => {
         b.addEventListener("click", () => {
           document.querySelectorAll("#tfGroup .pill").forEach(x => x.classList.remove("active"));
@@ -1122,6 +1244,169 @@ return null;</textarea>
         toast("Pro API config saved locally!");
       });
 
+
+      // 11. LEFT SIDEBAR DRAWING ENGINE (#19-#24) & LIVE IST CLOCK (#25)
+
+
+      function syncCanvasSize() {
+        const box = $("chartContainer");
+        if (!box || !dCanvas) return;
+        dCanvas.width = box.clientWidth;
+        dCanvas.height = box.clientHeight;
+        renderDrawings();
+      }
+      window.addEventListener("resize", syncCanvasSize);
+
+      function ptToXY(pt) {
+        let x = chart.timeScale().timeToCoordinate(pt.time);
+        if (x === null || x === undefined) x = chart.timeScale().logicalToCoordinate(pt.logical);
+        const y = candleSeries.priceToCoordinate(pt.price);
+        return (x === null || y === null) ? null : { x, y };
+      }
+
+      function xyToPt(x, y) {
+        const logical = chart.timeScale().coordinateToLogical(x);
+        const time = chart.timeScale().coordinateToTime(x);
+        let price = candleSeries.coordinateToPrice(y);
+        if (price === null || !isFinite(price)) return null;
+        if (magnetOn && candles.length && logical !== null) {
+          const idx = Math.max(0, Math.min(candles.length - 1, Math.round(logical)));
+          const c = candles[idx];
+          const opts = [c.high, c.low, c.open, c.close];
+          price = opts.reduce((a, b) => Math.abs(b - price) < Math.abs(a - price) ? b : a, opts[0]);
+        }
+        return { time: time || (candles.length ? candles[candles.length - 1].time : 0), logical: logical || 0, price: Number(price) };
+      }
+
+      function renderDrawings() {
+        dCtx.clearRect(0, 0, dCanvas.width, dCanvas.height);
+        if (hideDraw) return;
+        const list = activeBrush ? drawings.concat([activeBrush]) : drawings;
+        list.forEach(d => {
+          if (d.type === "trend" && d.p1 && d.p2) {
+            const a = ptToXY(d.p1), b = ptToXY(d.p2);
+            if (!a || !b) return;
+            dCtx.strokeStyle = "#38bdf8"; dCtx.lineWidth = 2;
+            dCtx.beginPath(); dCtx.moveTo(a.x, a.y); dCtx.lineTo(b.x, b.y); dCtx.stroke();
+          } else if (d.type === "fib" && d.p1 && d.p2) {
+            const a = ptToXY(d.p1), b = ptToXY(d.p2);
+            if (!a || !b) return;
+            const lvls = [0, 0.236, 0.382, 0.5, 0.618, 0.786, 1];
+            const x1 = Math.min(a.x, b.x), x2 = Math.max(a.x, b.x, x1 + 90);
+            lvls.forEach(lv => {
+              const pr = d.p1.price + (d.p2.price - d.p1.price) * lv;
+              const y = candleSeries.priceToCoordinate(pr);
+              if (y === null) return;
+              dCtx.strokeStyle = lv === 0.618 || lv === 0.5 ? "#f59e0b" : "rgba(56,189,248,0.65)";
+              dCtx.lineWidth = 1.5; dCtx.beginPath(); dCtx.moveTo(x1, y); dCtx.lineTo(x2, y); dCtx.stroke();
+              dCtx.fillStyle = "#f8fafc"; dCtx.font = "bold 10px system-ui";
+              dCtx.fillText(lv + " ($" + pr.toFixed(2) + ")", x1 + 4, y - 3);
+            });
+          } else if (d.type === "measure" && d.p1 && d.p2) {
+            const a = ptToXY(d.p1), b = ptToXY(d.p2);
+            if (!a || !b) return;
+            const pct = ((d.p2.price - d.p1.price) / d.p1.price) * 100;
+            const diff = d.p2.price - d.p1.price;
+            const bars = Math.abs(Math.round(d.p2.logical - d.p1.logical));
+            dCtx.fillStyle = pct >= 0 ? "rgba(16,185,129,0.18)" : "rgba(239,68,68,0.18)";
+            dCtx.strokeStyle = pct >= 0 ? "#10b981" : "#ef4444"; dCtx.lineWidth = 1.5;
+            dCtx.fillRect(a.x, a.y, b.x - a.x, b.y - a.y);
+            dCtx.strokeRect(a.x, a.y, b.x - a.x, b.y - a.y);
+            const lbl = (pct >= 0 ? "+" : "") + pct.toFixed(2) + "% ($" + diff.toFixed(2) + ") • " + bars + " bars";
+            dCtx.fillStyle = "#0f172a"; dCtx.fillRect(b.x - 4, b.y - 20, Math.max(150, lbl.length * 6.2), 18);
+            dCtx.fillStyle = "#f8fafc"; dCtx.font = "bold 11px system-ui"; dCtx.fillText(lbl, b.x, b.y - 7);
+          } else if (d.type === "brush" && d.pts && d.pts.length > 1) {
+            dCtx.strokeStyle = "#f59e0b"; dCtx.lineWidth = 2.5; dCtx.beginPath();
+            d.pts.forEach((pt, idx) => {
+              const c = ptToXY(pt); if (!c) return;
+              if (idx === 0) dCtx.moveTo(c.x, c.y); else dCtx.lineTo(c.x, c.y);
+            });
+            dCtx.stroke();
+          } else if (d.type === "text" && d.p1) {
+            const c = ptToXY(d.p1); if (!c) return;
+            const w = Math.max(44, d.text.length * 7 + 14);
+            dCtx.fillStyle = "#2563eb"; dCtx.fillRect(c.x, c.y - 18, w, 20);
+            dCtx.fillStyle = "#fff"; dCtx.font = "bold 11px system-ui"; dCtx.fillText(d.text, c.x + 7, c.y - 4);
+          }
+        });
+      }
+
+      function saveDrawings() {
+        localStorage.setItem("yt_drawings_" + symbol, JSON.stringify(drawings));
+      }
+
+      function setTool(t) {
+        activeTool = t; pendingPt = null; activeBrush = null;
+        document.querySelectorAll("[data-tool]").forEach(b => b.classList.toggle("active", b.getAttribute("data-tool") === t));
+        dCanvas.classList.toggle("drawing", t !== "cursor" && !lockDraw);
+        const names = { cursor: "Crosshair (Pan/Zoom)", trend: "Trendline (Tap 2 points)", fib: "Fibonacci (Tap High & Low)", measure: "Ruler (Tap 2 points)", brush: "Brush (Draw on chart)", text: "Text (Tap chart to add)" };
+        $("drawStatusTxt").textContent = "Tool: " + (names[t] || t);
+      }
+
+      document.querySelectorAll("[data-tool]").forEach(b => b.addEventListener("click", () => setTool(b.getAttribute("data-tool"))));
+
+      dCanvas.addEventListener("pointerdown", (e) => {
+        if (activeTool === "cursor" || lockDraw) return;
+        const r = dCanvas.getBoundingClientRect();
+        const pt = xyToPt(e.clientX - r.left, e.clientY - r.top);
+        if (!pt) return;
+        if (activeTool === "brush") {
+          activeBrush = { type: "brush", pts: [pt] };
+        } else if (activeTool === "text") {
+          const txt = prompt("Enter chart note:");
+          if (txt && txt.trim()) { drawings.push({ type: "text", p1: pt, text: txt.trim() }); saveDrawings(); renderDrawings(); }
+          setTool("cursor");
+        } else {
+          if (!pendingPt) { pendingPt = pt; toast("Tap 2nd point on chart"); }
+          else {
+            drawings.push({ type: activeTool, p1: pendingPt, p2: pt });
+            pendingPt = null; saveDrawings(); renderDrawings(); setTool("cursor");
+          }
+        }
+      });
+      dCanvas.addEventListener("pointermove", (e) => {
+        if (activeTool !== "brush" || !activeBrush) return;
+        const r = dCanvas.getBoundingClientRect();
+        const pt = xyToPt(e.clientX - r.left, e.clientY - r.top);
+        if (pt) { activeBrush.pts.push(pt); renderDrawings(); }
+      });
+      window.addEventListener("pointerup", () => {
+        if (activeBrush) {
+          if (activeBrush.pts.length > 1) { drawings.push(activeBrush); saveDrawings(); }
+          activeBrush = null; renderDrawings();
+        }
+      });
+
+      chart.timeScale().subscribeVisibleLogicalRangeChange(renderDrawings);
+      $("btnSbMagnet").addEventListener("click", () => { magnetOn = !magnetOn; $("btnSbMagnet").classList.toggle("on", magnetOn); toast(magnetOn ? "🧲 Magnet Snap ON" : "Magnet OFF"); });
+      $("btnSbLock").addEventListener("click", () => { lockDraw = !lockDraw; $("btnSbLock").classList.toggle("on", lockDraw); dCanvas.classList.toggle("drawing", activeTool !== "cursor" && !lockDraw); toast(lockDraw ? "🔒 Drawings Locked" : "🔓 Unlocked"); });
+      $("btnSbHide").addEventListener("click", () => { hideDraw = !hideDraw; $("btnSbHide").classList.toggle("on", hideDraw); renderDrawings(); toast(hideDraw ? "👁️ Drawings Hidden" : "👁️ Drawings Visible"); });
+      $("btnSbSave").addEventListener("click", () => { saveDrawings(); toast("💾 Layout & Drawings Saved!"); });
+      $("btnSbClear").addEventListener("click", () => { drawings = []; saveDrawings(); renderDrawings(); $("btnClearLines").click(); });
+      $("btnSbCollapse").addEventListener("click", () => { $("chartWrap").classList.add("sb-hidden"); resizeChart(); syncCanvasSize(); });
+      $("btnSbOpen").addEventListener("click", () => { $("chartWrap").classList.remove("sb-hidden"); resizeChart(); syncCanvasSize(); });
+
+      $("btnPrivacyModal").addEventListener("click", () => {
+        $("legalModalTitle").textContent = "Privacy Policy (YugaTrade / FixrService)";
+        $("legalModalBody").innerHTML = "<p><b>1. Local Storage:</b> YugaTrade saves your chart drawings, demo paper balance, alerts, and trade journal locally in your browser. We do not collect or store your personal trading passwords or API secrets on any server.</p><p style='margin-top:8px;'><b>2. Google AdSense &amp; Cookies:</b> Third-party vendors, including Google, use cookies to serve ads based on your prior visits to this website or other websites. You may opt out of personalized advertising by visiting <a href='https://adssettings.google.com' target='_blank' rel='noopener' style='color:var(--accent);'>Google Ads Settings</a>.</p><p style='margin-top:8px;'><b>3. Contact:</b> For queries, email <a href='mailto:support@fixrservice.in' style='color:var(--accent);'>support@fixrservice.in</a>.</p>";
+        $("legalModalBg").style.display = "flex";
+      });
+      $("btnDisclaimerModal").addEventListener("click", () => {
+        $("legalModalTitle").textContent = "Financial &amp; Educational Disclaimer";
+        $("legalModalBody").innerHTML = "<p>YugaTrade (trade.fixrservice.in) is strictly an <b>educational charting, backtesting, and paper-trading simulator</b>. We are not a SEBI-registered investment advisor or broker. No indicator, strategy, or AI/JS signal guarantees profit. Always do your own research and consult a qualified financial advisor before trading with real money.</p>";
+        $("legalModalBg").style.display = "flex";
+      });
+      $("btnCloseLegal").addEventListener("click", () => { $("legalModalBg").style.display = "none"; });
+      try {
+        document.querySelectorAll("ins.adsbygoogle").forEach(() => {
+          (window.adsbygoogle = window.adsbygoogle || []).push({});
+        });
+      } catch (_) {}
+
+      setInterval(() => {
+        $("istClock").textContent = "🕒 " + new Date().toLocaleTimeString("en-IN", { hour: "2-digit", minute: "2-digit", second: "2-digit", hour12: false }) + " UTC+5:30";
+      }, 1000);
+      syncCanvasSize();
       loadMarket();
     })();
   </script>
