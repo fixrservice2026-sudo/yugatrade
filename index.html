@@ -172,6 +172,7 @@
       <option value="BNBUSDT">BNB/USDT</option>
       <option value="XRPUSDT">XRP/USDT</option>
       <option value="DOGEUSDT">DOGE/USDT</option>
+      <option value="PAXGUSDT">🥇 GOLD/USD (Spot)</option>
     </select>
 
     <div id="tfGroup" class="row" style="flex-wrap:nowrap;gap:4px;">
@@ -269,6 +270,7 @@
           <option value="SOLUSDT">SOL / USDT</option>
           <option value="BNBUSDT">BNB / USDT</option>
           <option value="XRPUSDT">XRP / USDT</option>
+          <option value="PAXGUSDT">🥇 GOLD / USD</option>
         </select>
         <select id="splitTfSelect" class="sel">
           <option value="15m">15m</option>
@@ -941,7 +943,7 @@ return null;</textarea>
           $("wsDot").style.background = "#f59e0b";
           if (!candles.length) {
             const now = Math.floor(Date.now() / 1000);
-            let p = symbol === "BTCUSDT" ? 85000 : (symbol === "ETHUSDT" ? 3100 : 140);
+            let p = symbol === "BTCUSDT" ? 85000 : (symbol === "ETHUSDT" ? 3100 : (symbol === "PAXGUSDT" ? 2680 : 140));
             candles = Array.from({ length: 120 }, (_, i) => {
               const o = p, c = o + (Math.random() - 0.49) * (o * 0.004);
               p = c;
@@ -1219,8 +1221,8 @@ return null;</textarea>
 
       // 8. LIVE RSI SCREENER (#14)
       async function scanMarket() {
-        const coins = ["BTCUSDT", "ETHUSDT", "SOLUSDT", "BNBUSDT", "XRPUSDT", "DOGEUSDT"];
-        $("screenerBody").innerHTML = '<tr><td colspan="5" style="color:var(--muted);">Scanning 6 pairs...</td></tr>';
+        const coins = ["BTCUSDT", "ETHUSDT", "SOLUSDT", "BNBUSDT", "XRPUSDT", "DOGEUSDT", "PAXGUSDT"];
+        $("screenerBody").innerHTML = '<tr><td colspan="5" style="color:var(--muted);">Scanning 7 pairs...</td></tr>';
         try {
           const tRes = await fetch("https://api.binance.com/api/v3/ticker/24hr?symbols=" + encodeURIComponent(JSON.stringify(coins)));
           const tickers = await tRes.json();
@@ -1577,13 +1579,14 @@ return null;</textarea>
       loadMTF();
 
       async function loadWatchlist() {
-        const coins = ["BTCUSDT", "ETHUSDT", "SOLUSDT", "BNBUSDT", "XRPUSDT", "DOGEUSDT"];
+        const coins = ["BTCUSDT", "ETHUSDT", "SOLUSDT", "BNBUSDT", "XRPUSDT", "DOGEUSDT", "PAXGUSDT"];
         try {
           const r = await fetch("https://api.binance.com/api/v3/ticker/24hr?symbols=" + encodeURIComponent(JSON.stringify(coins)));
           const data = await r.json();
           $("watchlistBar").innerHTML = '<span style="font-size:0.7rem;color:var(--muted);font-weight:800;">⚡ Watchlist:</span>' + data.map(t => {
             const chg = Number(t.priceChangePercent), p = Number(t.lastPrice);
-            return '<button type="button" class="watch-pill ' + (t.symbol === symbol ? "active" : "") + '" data-wsym="' + t.symbol + '"><span>' + t.symbol.replace("USDT", "") + '</span><span>$' + (p < 10 ? p.toFixed(3) : p.toFixed(0)) + '</span><span style="color:' + (chg >= 0 ? "var(--green)" : "var(--red)") + ';">' + (chg >= 0 ? "+" : "") + chg.toFixed(1) + '%</span></button>';
+            const lbl = t.symbol === "PAXGUSDT" ? "🥇GOLD" : t.symbol.replace("USDT", "");
+            return '<button type="button" class="watch-pill ' + (t.symbol === symbol ? "active" : "") + '" data-wsym="' + t.symbol + '"><span>' + lbl + '</span><span>$' + (p < 10 ? p.toFixed(3) : p.toFixed(0)) + '</span><span style="color:' + (chg >= 0 ? "var(--green)" : "var(--red)") + ';">' + (chg >= 0 ? "+" : "") + chg.toFixed(1) + '%</span></button>';
           }).join("");
           $("watchlistBar").querySelectorAll("[data-wsym]").forEach(b => b.addEventListener("click", () => {
             symbol = b.getAttribute("data-wsym"); $("symSelect").value = symbol;
