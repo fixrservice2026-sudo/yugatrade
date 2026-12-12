@@ -65,7 +65,9 @@
     .price-chg { font-size: 0.76rem; font-weight: 800; padding: 2px 6px; border-radius: 6px; }
     .chg-up { background: rgba(16,185,129,0.15); color: var(--green); }
     .chg-dn { background: rgba(239,68,68,0.15); color: var(--red); }
-    .ctrl-strip { background: var(--panel); border-bottom: 1px solid var(--border); padding: 6px 10px; display: flex; align-items: center; flex-wrap: wrap; gap: 6px; }
+    .ctrl-strip { background: var(--panel); border-bottom: 1px solid var(--border); padding: 6px 10px; display: flex; align-items: center; flex-wrap: nowrap; gap: 6px; overflow-x: auto; scrollbar-width: none; -webkit-overflow-scrolling: touch; }
+    .ctrl-strip::-webkit-scrollbar, .watch-bar::-webkit-scrollbar { display: none; }
+    .watch-bar::-webkit-scrollbar { display: none; }
     select, button, input, textarea { font-family: inherit; }
     .sel { background: var(--bg); color: var(--text); border: 1px solid var(--border); border-radius: 8px; padding: 5px 8px; font-size: 0.78rem; font-weight: 700; }
     .pill { background: var(--bg); color: var(--muted); border: 1px solid var(--border); border-radius: 8px; padding: 5px 9px; font-size: 0.75rem; font-weight: 800; cursor: pointer; white-space: nowrap; }
@@ -87,12 +89,16 @@
     #drawCanvas { position: absolute; top: 0; left: 38px; width: calc(100% - 38px); height: 100%; z-index: 15; pointer-events: none; }
     .chart-wrap.sb-hidden #drawCanvas { left: 0; width: 100%; }
     #drawCanvas.drawing { pointer-events: auto; touch-action: none; cursor: crosshair; }
-    .chart-hud { position: absolute; top: 8px; left: 46px; z-index: 16; pointer-events: none; display: flex; flex-wrap: wrap; gap: 6px; font-size: 0.72rem; font-weight: 700; max-width: calc(100% - 115px); }
+    .chart-hud { position: absolute; top: 6px; left: 44px; z-index: 16; pointer-events: none; display: flex; flex-wrap: nowrap; overflow: hidden; gap: 5px; font-size: 0.68rem; font-weight: 700; max-width: calc(100% - 100px); }
     .chart-wrap.sb-hidden .chart-hud { left: 44px; }
     .yt-watermark { position: absolute; bottom: 32px; left: 46px; z-index: 14; pointer-events: none; display: flex; align-items: center; gap: 5px; opacity: 0.72; background: rgba(15,23,42,0.55); padding: 3px 8px; border-radius: 7px; border: 1px solid rgba(148,163,184,0.22); }
     .chart-wrap.sb-hidden .yt-watermark { left: 10px; }
     .yt-wm-badge { background: linear-gradient(135deg, #2563eb, #10b981); color: #fff; font-size: 0.65rem; font-weight: 900; padding: 1px 5px; border-radius: 4px; }
     .yt-wm-txt { font-size: 0.72rem; font-weight: 900; color: #e2e8f0; letter-spacing: -0.02em; }
+    .watch-bar { background: var(--panel); border-bottom: 1px solid var(--border); padding: 5px 10px; display: flex; gap: 6px; overflow-x: auto; align-items: center; }
+    .watch-pill { background: var(--bg); border: 1px solid var(--border); border-radius: 8px; padding: 4px 8px; font-size: 0.72rem; font-weight: 800; cursor: pointer; white-space: nowrap; display: flex; gap: 5px; align-items: center; color: var(--text); }
+    .watch-pill.active { border-color: var(--accent); background: rgba(56,189,248,0.12); }
+    .mtf-bar { background: var(--panel); border-bottom: 1px solid var(--border); padding: 5px 12px; display: flex; align-items: center; justify-content: space-between; gap: 8px; flex-wrap: wrap; font-size: 0.72rem; font-weight: 800; }
     .ist-bar { background: var(--panel); border-bottom: 1px solid var(--border); padding: 4px 12px; display: flex; align-items: center; justify-content: space-between; font-size: 0.72rem; color: var(--muted); font-weight: 700; }
     .hud-tag { background: rgba(15,23,42,0.82); color: #e2e8f0; border: 1px solid rgba(148,163,184,0.22); padding: 3px 8px; border-radius: 6px; backdrop-filter: blur(4px); }
     .fs-bar { display: none; position: absolute; bottom: 12px; left: 50%; transform: translateX(-50%); z-index: 25; background: rgba(15,23,42,0.92); border: 1px solid rgba(148,163,184,0.3); border-radius: 12px; padding: 6px 10px; gap: 6px; align-items: center; flex-wrap: wrap; max-width: 94vw; }
@@ -145,25 +151,30 @@
       <span id="livePrice" class="price-val">--</span>
       <span id="liveChg" class="price-chg chg-up">0.00%</span>
     </div>
-    <div class="row">
-      <button type="button" id="btnTheme" class="pill">☀️ Light</button>
-      <button type="button" id="btnAlertsModal" class="pill">🔔 Alerts</button>
-      <button type="button" id="btnApiModal" class="pill">🔌 Pro API</button>
+    <div class="row" style="gap:5px;flex-wrap:nowrap;">
+      <button type="button" id="btnTheme" class="pill" title="Theme">☀️</button>
+      <button type="button" id="btnAlertsModal" class="pill" title="Alerts">🔔</button>
+      <button type="button" id="btnApiModal" class="pill" title="API">🔌</button>
     </div>
   </header>
 
-  <!-- CONTROLS STRIP -->
+  <!-- FEATURE #33: ONE-TAP LIVE WATCHLIST TICKER -->
+  <div id="watchlistBar" class="watch-bar">
+    <span style="font-size:0.7rem;color:var(--muted);font-weight:800;">⚡ Watchlist:</span>
+  </div>
+
+  <!-- NEAT SINGLE-ROW CONTROLS STRIP -->
   <div class="ctrl-strip">
     <select id="symSelect" class="sel" aria-label="Symbol">
-      <option value="BTCUSDT">BTC / USDT (Live)</option>
-      <option value="ETHUSDT">ETH / USDT (Live)</option>
-      <option value="SOLUSDT">SOL / USDT (Live)</option>
-      <option value="BNBUSDT">BNB / USDT (Live)</option>
-      <option value="XRPUSDT">XRP / USDT (Live)</option>
-      <option value="DOGEUSDT">DOGE / USDT (Live)</option>
+      <option value="BTCUSDT">BTC/USDT</option>
+      <option value="ETHUSDT">ETH/USDT</option>
+      <option value="SOLUSDT">SOL/USDT</option>
+      <option value="BNBUSDT">BNB/USDT</option>
+      <option value="XRPUSDT">XRP/USDT</option>
+      <option value="DOGEUSDT">DOGE/USDT</option>
     </select>
 
-    <div id="tfGroup" class="row" style="flex-wrap:nowrap;">
+    <div id="tfGroup" class="row" style="flex-wrap:nowrap;gap:4px;">
       <button type="button" class="pill" data-tf="1m">1m</button>
       <button type="button" class="pill active" data-tf="5m">5m</button>
       <button type="button" class="pill" data-tf="15m">15m</button>
@@ -172,18 +183,8 @@
       <button type="button" class="pill" data-tf="1d">1D</button>
     </div>
 
-    <button type="button" id="btnEma9" class="pill active">EMA 9</button>
-    <button type="button" id="btnEma21" class="pill active">EMA 21</button>
-    <button type="button" id="btnSma50" class="pill">SMA 50</button>
-    <button type="button" id="btnTechnicals" class="pill active">📊 Technicals &amp; Code</button>
-    <button type="button" id="btnSignals" class="pill pill-green active">🎯 Signals</button>
-    <button type="button" id="btnPatterns" class="pill">🕯️ Patterns</button>
-    <button type="button" id="btnDrawHLine" class="pill pill-amber">✏️ Draw Line</button>
-    <button type="button" id="btnDrawRR" class="pill">📐 R:R Box</button>
-    <button type="button" id="btnClearLines" class="pill">🗑️ Clear</button>
-    <button type="button" id="btnSplitView" class="pill">📊 2x Split</button>
-    <button type="button" id="btnReplayMode" class="pill">⏪ Replay</button>
-    <button type="button" id="btnShareCard" class="pill">📸 Share</button>
+    <button type="button" id="btnTechnicals" class="pill active">📊 Indicators</button>
+    <button type="button" id="btnMoreTools" class="pill">⚙️ Tools</button>
     <button type="button" id="btnFullScreen" class="pill active">⛶ Full</button>
   </div>
 
@@ -234,7 +235,16 @@
   <!-- FEATURE #25: LIVE IST CLOCK BAR -->
   <div class="ist-bar">
     <span id="drawStatusTxt">Tool: Crosshair (Pan/Zoom)</span>
+    <span id="sessionBadge" style="color:var(--accent);">🌍 Session: --</span>
     <span id="istClock">🕒 --:--:-- UTC+5:30</span>
+  </div>
+  <!-- FEATURE #28: MULTI-TIMEFRAME TREND METER -->
+  <div class="mtf-bar">
+    <span>📊 MTF Trend:</span>
+    <div id="mtfPills" class="row" style="gap:6px;">
+      <span class="hud-tag">5m: --</span><span class="hud-tag">15m: --</span><span class="hud-tag">1H: --</span><span class="hud-tag">4H: --</span>
+    </div>
+    <button type="button" id="btnRefreshMtf" class="pill" style="padding:3px 7px;font-size:0.68rem;">🔄</button>
   </div>
 
   <!-- FEATURE #11: BAR REPLAY CONTROLS -->
@@ -295,6 +305,7 @@
       <div class="row" style="margin-bottom:6px;">
         <select id="stratPreset" class="sel" style="flex:1;">
           <option value="ema_rsi">Strategy: EMA 9/21 + RSI Confluence</option>
+          <option value="yuga_5pt">🏆 Yuga 5-Point Strong Filter</option>
           <option value="supertrend">Strategy: Supertrend (ATR 10, 3x)</option>
           <option value="bollinger">Strategy: Bollinger Bands Bounce</option>
           <option value="macd">Strategy: MACD (12, 26, 9) Crossover</option>
@@ -401,6 +412,37 @@ return null;</textarea>
         </table>
       </div>
     </div>
+    <!-- FEATURES #30 & #32: INDIA TAX + POSITION SIZE CALCULATOR -->
+    <div class="card">
+      <div class="card-title">
+        <span>🧮 India Tax &amp; Position Calculator</span>
+        <div class="row" style="gap:4px;">
+          <button type="button" id="btnCalcTaxTab" class="pill active" style="padding:3px 8px;font-size:0.7rem;">🇮🇳 Tax</button>
+          <button type="button" id="btnCalcPosTab" class="pill" style="padding:3px 8px;font-size:0.7rem;">🎯 Lot Size</button>
+        </div>
+      </div>
+      <div id="calcTaxPane">
+        <div class="row">
+          <div style="flex:1;"><label class="lbl">Buy (₹)</label><input type="number" id="taxBuy" class="inp" value="10000" /></div>
+          <div style="flex:1;"><label class="lbl">Sell (₹)</label><input type="number" id="taxSell" class="inp" value="15000" /></div>
+        </div>
+        <button type="button" id="btnCalcTax" class="btn btn-blue" style="width:100%;margin-top:8px;">Calculate 30% Tax + 1% TDS</button>
+        <div id="taxResult" style="font-size:0.75rem;color:var(--muted);margin-top:8px;line-height:1.45;">Enter Buy &amp; Sell ₹ to see net take-home profit.</div>
+      </div>
+      <div id="calcPosPane" style="display:none;">
+        <div class="row">
+          <div style="flex:1;"><label class="lbl">Capital ($)</label><input type="number" id="posCap" class="inp" value="1000" /></div>
+          <div style="flex:1;"><label class="lbl">Risk %</label><input type="number" id="posRisk" class="inp" value="2" step="0.5" /></div>
+        </div>
+        <div class="row">
+          <div style="flex:1;"><label class="lbl">Entry ($)</label><input type="number" id="posEntry" class="inp" value="47000" /></div>
+          <div style="flex:1;"><label class="lbl">Stop-Loss ($)</label><input type="number" id="posSl" class="inp" value="46500" /></div>
+        </div>
+        <button type="button" id="btnCalcPos" class="btn btn-blue" style="width:100%;margin-top:8px;">Calculate Exact Qty</button>
+        <div id="posResult" style="font-size:0.75rem;color:var(--muted);margin-top:8px;line-height:1.45;">Enter Entry &amp; Stop-Loss to get safe coin quantity.</div>
+      </div>
+    </div>
+
     <!-- EDUCATIONAL GUIDE & ADSENSE COMPLIANCE CONTENT -->
     <div class="card">
       <div class="card-title">
@@ -418,6 +460,31 @@ return null;</textarea>
       </div>
     </div>
   </section>
+
+  <!-- NEAT PRO TOOLS MODAL -->
+  <div id="toolsModalBg" class="modal-bg">
+    <div class="modal">
+      <div class="card-title">
+        <span>⚙️ Chart Tools &amp; Overlays</span>
+        <button type="button" id="btnCloseTools" class="pill">✕</button>
+      </div>
+      <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;">
+        <button type="button" id="btnEma9" class="pill active">EMA 9</button>
+        <button type="button" id="btnEma21" class="pill active">EMA 21</button>
+        <button type="button" id="btnSma50" class="pill">SMA 50</button>
+        <button type="button" id="btnSignals" class="pill pill-green active">🎯 Signals</button>
+        <button type="button" id="btnPatterns" class="pill">🕯️ Patterns</button>
+        <button type="button" id="btnAutoSR" class="pill">⚡ Auto S/R</button>
+        <button type="button" id="btnDrawHLine" class="pill pill-amber">✏️ H-Line</button>
+        <button type="button" id="btnDrawRR" class="pill">📐 R:R Box</button>
+        <button type="button" id="btnSplitView" class="pill">📊 2x Split</button>
+        <button type="button" id="btnReplayMode" class="pill">⏪ Replay</button>
+        <button type="button" id="btnVoiceAlert" class="pill">🔇 Voice</button>
+        <button type="button" id="btnShareCard" class="pill">📸 Share</button>
+        <button type="button" id="btnClearLines" class="pill" style="grid-column:span 2;color:var(--red);">🗑️ Clear All Lines</button>
+      </div>
+    </div>
+  </div>
 
   <!-- TECHNICALS MODAL -->
   <div id="techModalBg" class="modal-bg">
@@ -512,7 +579,8 @@ return null;</textarea>
       let symbol = "BTCUSDT", interval = "5m", candles = [], ws = null, pollTimer = null;
       let drawMode = false, hLines = [];
       let showEma9 = true, showEma21 = true, showSma50 = false, showSignals = true;
-      let showBb = false, showVwap = false, showPatterns = false;
+      let showBb = false, showVwap = false, showPatterns = false, voiceOn = false, autoSrOn = false;
+      let autoSrLines = [], lastSpokenSig = "";
       let explainLang = "ta"; // 'ta' or 'en'
       let demoBal = Number(localStorage.getItem("yt_demo_bal") || 10000);
       let openPos = JSON.parse(localStorage.getItem("yt_open_pos") || "null");
@@ -745,6 +813,20 @@ return null;</textarea>
           } else if (preset === "rsi_rev") {
             if (rsiArr[i - 1] < 30 && r >= 30) sig = "BUY";
             else if (rsiArr[i - 1] > 70 && r <= 70) sig = "SELL";
+          } else if (preset === "yuga_5pt") {
+            const sma50Val = sma50.find(x => x.time === c.time)?.value || es;
+            const avgVol = candles.slice(Math.max(0, i - 20), i).reduce((a, b) => a + (b.volume || 0), 0) / 20 || 1;
+            const notChop = Math.abs(ef - es) / c.close > 0.0008;
+            if (notChop) {
+              let bScore = 0, sScore = 0;
+              if (c.close > sma50Val) bScore++; else sScore++;
+              if (ef > es && r > 52) bScore++; else if (ef < es && r < 48) sScore++;
+              if (c.close > vw) bScore++; else sScore++;
+              if ((c.volume || 0) >= avgVol * 1.2) { bScore++; sScore++; }
+              if (c.close > c.open) bScore++; else sScore++;
+              if (bScore >= 4 && pef <= pes && ef > es) sig = "BUY";
+              else if (sScore >= 4 && pef >= pes && ef < es) sig = "SELL";
+            }
           } else {
             if (pef <= pes && ef > es && r >= rsiMid && c.close > c.open) sig = "BUY";
             else if (pef >= pes && ef < es && r <= rsiMid && c.close < c.open) sig = "SELL";
@@ -782,6 +864,14 @@ return null;</textarea>
         $("hudWinRate").textContent = totalTrades ? ("Backtest: " + Math.round((wins / totalTrades) * 100) + "% (" + wins + "/" + totalTrades + ")") : "Backtest: --";
         updateReasonBox(lastSig, lastRsi, preset);
         checkRsiAlerts(lastRsi);
+        if (autoSrOn) drawAutoSR();
+        if (voiceOn && lastSig) {
+          const key = symbol + "_" + lastSig.sig + "_" + lastSig.price.toFixed(1);
+          if (key !== lastSpokenSig) {
+            lastSpokenSig = key;
+            speakMsg(symbol.replace("USDT", "") + " " + lastSig.sig + " signal");
+          }
+        }
       }
 
       // 3. ALERTS ENGINE (#12)
@@ -835,7 +925,7 @@ return null;</textarea>
         $("feedStatus").textContent = "Loading...";
         $("hudSymbol").textContent = symbol.replace("USDT", "/USDT") + " • " + interval;
         try {
-          const res = await fetch("https://api.binance.com/api/v3/klines?symbol=" + symbol + "&interval=" + interval + "&limit=200");
+          const ac = new AbortController(); setTimeout(() => ac.abort(), 5000); const res = await fetch("https://api.binance.com/api/v3/klines?symbol=" + symbol + "&interval=" + interval + "&limit=200", { signal: ac.signal });
           if (!res.ok) throw new Error("API " + res.status);
           const raw = await res.json();
           candles = raw.map(k => ({
@@ -870,6 +960,7 @@ return null;</textarea>
         })));
         if (candles.length) updateHeaderPrice(candles[candles.length - 1]);
         recomputeIndicators();
+        try { chart.timeScale().fitContent(); } catch (_) {}
       }
 
       function updateHeaderPrice(bar) {
@@ -1180,6 +1271,8 @@ return null;</textarea>
       });
 
       // 10. UI CONTROLS & MODALS (CLEAN TOP-LEVEL LISTENERS)
+      $("btnMoreTools").addEventListener("click", () => { $("toolsModalBg").style.display = "flex"; });
+      $("btnCloseTools").addEventListener("click", () => { $("toolsModalBg").style.display = "none"; });
       $("symSelect").addEventListener("change", (e) => { symbol = e.target.value; drawings = JSON.parse(localStorage.getItem("yt_drawings_" + symbol) || "[]"); loadMarket(); setTimeout(renderDrawings, 300); });
       document.querySelectorAll("#tfGroup .pill").forEach(b => {
         b.addEventListener("click", () => {
@@ -1214,7 +1307,7 @@ return null;</textarea>
           ].map(([lbl, bid, on]) => '<button type="button" class="pill ' + (on ? "active" : "") + '" style="text-align:left;padding:9px 12px;" onclick="document.getElementById(\'' + bid + '\').click();document.getElementById(\'btnCloseTechModal\').click();">' + (on ? "✅ " : "➕ ") + lbl + '</button>').join("");
         } else if (tab === "str") {
           body.innerHTML = [
-            ["ema_rsi", "EMA 9/21 + RSI Confluence Strategy"], ["supertrend", "Supertrend (ATR 10, 3x) Strategy"],
+            ["yuga_5pt", "🏆 Yuga 5-Point Strong Filter"], ["ema_rsi", "EMA 9/21 + RSI Confluence Strategy"], ["supertrend", "Supertrend (ATR 10, 3x) Strategy"],
             ["bollinger", "Bollinger Bands Bounce Strategy"], ["macd", "MACD (12, 26, 9) Crossover Strategy"],
             ["rsi_rev", "RSI (14) Overbought/Oversold Reversal"]
           ].map(([val, lbl]) => '<button type="button" class="pill ' + ($("stratPreset").value === val ? "active" : "") + '" style="text-align:left;padding:9px 12px;" data-sp="' + val + '">🎯 ' + lbl + '</button>').join("");
@@ -1248,7 +1341,7 @@ return null;</textarea>
 
       $("btnTheme").addEventListener("click", () => {
         const isLight = document.body.classList.toggle("light");
-        $("btnTheme").textContent = isLight ? "🌙 Dark" : "☀️ Light";
+        $("btnTheme").textContent = isLight ? "🌙" : "☀️";
         const opts = {
           layout: { background: { color: isLight ? "#f8fafc" : "#0b0f19" }, textColor: isLight ? "#0f172a" : "#cbd5e1" },
           grid: { vertLines: { color: isLight ? "#e2e8f0" : "#1e293b" }, horzLines: { color: isLight ? "#e2e8f0" : "#1e293b" } }
@@ -1429,8 +1522,101 @@ return null;</textarea>
         });
       } catch (_) {}
 
+
+      // 12. FEATURES #27-#33 (VOICE, MTF, AUTO S/R, TAX, SESSION, LOT SIZE, WATCHLIST)
+      function speakMsg(txt) {
+        if (!voiceOn || !("speechSynthesis" in window)) return;
+        try {
+          window.speechSynthesis.cancel();
+          const u = new SpeechSynthesisUtterance(txt);
+          u.lang = explainLang === "ta" ? "ta-IN" : "en-IN";
+          window.speechSynthesis.speak(u);
+        } catch (_) {}
+      }
+      $("btnVoiceAlert").addEventListener("click", (e) => {
+        voiceOn = !voiceOn;
+        e.target.classList.toggle("active", voiceOn);
+        e.target.textContent = voiceOn ? "🔊 Voice ON" : "🔇 Voice";
+        toast(voiceOn ? "🔊 Voice Signal Alerts ON" : "🔇 Voice Alerts OFF");
+      });
+
+      function drawAutoSR() {
+        autoSrLines.forEach(l => { try { candleSeries.removePriceLine(l); } catch (_) {} });
+        autoSrLines = [];
+        if (!autoSrOn || candles.length < 20) return;
+        const recent = candles.slice(-100);
+        let hi = recent[0].high, lo = recent[0].low;
+        recent.forEach(c => { if (c.high > hi) hi = c.high; if (c.low < lo) lo = c.low; });
+        const mid = (hi + lo) / 2;
+        [[hi, "#ef4444", "Auto Res"], [lo, "#10b981", "Auto Sup"], [mid, "#94a3b8", "Pivot"]].forEach(([p, col, tit]) => {
+          autoSrLines.push(candleSeries.createPriceLine({ price: p, color: col, lineWidth: 1, lineStyle: 2, axisLabelVisible: true, title: tit }));
+        });
+      }
+      $("btnAutoSR").addEventListener("click", (e) => {
+        autoSrOn = !autoSrOn;
+        e.target.classList.toggle("active", autoSrOn);
+        drawAutoSR();
+        toast(autoSrOn ? "⚡ Auto Support/Resistance ON" : "Auto S/R OFF");
+      });
+
+      async function loadMTF() {
+        const tfs = ["5m", "15m", "1h", "4h"];
+        try {
+          const out = await Promise.all(tfs.map(async tf => {
+            const r = await fetch("https://api.binance.com/api/v3/klines?symbol=" + symbol + "&interval=" + tf + "&limit=30");
+            const d = await r.json();
+            const cs = d.map(x => ({ time: x[0], close: Number(x[4]) }));
+            const e9 = calcEMA(cs, 9), e21 = calcEMA(cs, 21);
+            const bull = e9[e9.length - 1].value >= e21[e21.length - 1].value;
+            return '<span class="hud-tag" style="color:' + (bull ? "#10b981" : "#ef4444") + ';">' + tf.toUpperCase() + ': ' + (bull ? "🟢 Bull" : "🔴 Bear") + '</span>';
+          }));
+          $("mtfPills").innerHTML = out.join("");
+        } catch (_) {}
+      }
+      $("btnRefreshMtf").addEventListener("click", loadMTF);
+      loadMTF();
+
+      async function loadWatchlist() {
+        const coins = ["BTCUSDT", "ETHUSDT", "SOLUSDT", "BNBUSDT", "XRPUSDT", "DOGEUSDT"];
+        try {
+          const r = await fetch("https://api.binance.com/api/v3/ticker/24hr?symbols=" + encodeURIComponent(JSON.stringify(coins)));
+          const data = await r.json();
+          $("watchlistBar").innerHTML = '<span style="font-size:0.7rem;color:var(--muted);font-weight:800;">⚡ Watchlist:</span>' + data.map(t => {
+            const chg = Number(t.priceChangePercent), p = Number(t.lastPrice);
+            return '<button type="button" class="watch-pill ' + (t.symbol === symbol ? "active" : "") + '" data-wsym="' + t.symbol + '"><span>' + t.symbol.replace("USDT", "") + '</span><span>$' + (p < 10 ? p.toFixed(3) : p.toFixed(0)) + '</span><span style="color:' + (chg >= 0 ? "var(--green)" : "var(--red)") + ';">' + (chg >= 0 ? "+" : "") + chg.toFixed(1) + '%</span></button>';
+          }).join("");
+          $("watchlistBar").querySelectorAll("[data-wsym]").forEach(b => b.addEventListener("click", () => {
+            symbol = b.getAttribute("data-wsym"); $("symSelect").value = symbol;
+            drawings = JSON.parse(localStorage.getItem("yt_drawings_" + symbol) || "[]");
+            loadMarket(); loadWatchlist(); loadMTF();
+          }));
+        } catch (_) {}
+      }
+      loadWatchlist();
+      setInterval(loadWatchlist, 30000);
+
+      $("btnCalcTaxTab").addEventListener("click", () => { $("calcTaxPane").style.display = "block"; $("calcPosPane").style.display = "none"; $("btnCalcTaxTab").classList.add("active"); $("btnCalcPosTab").classList.remove("active"); });
+      $("btnCalcPosTab").addEventListener("click", () => { $("calcTaxPane").style.display = "none"; $("calcPosPane").style.display = "block"; $("btnCalcPosTab").classList.add("active"); $("btnCalcTaxTab").classList.remove("active"); });
+      $("btnCalcTax").addEventListener("click", () => {
+        const b = Number($("taxBuy").value || 0), s = Number($("taxSell").value || 0);
+        const gross = s - b, tds = s * 0.01, tax = gross > 0 ? gross * 0.30 : 0, net = gross - tds - tax;
+        $("taxResult").innerHTML = "Gross P&amp;L: <b>₹" + gross.toFixed(2) + "</b> • 1% TDS: <b>₹" + tds.toFixed(2) + "</b><br>30% VDA Tax: <b>₹" + tax.toFixed(2) + "</b> • <span style='color:" + (net >= 0 ? "var(--green)" : "var(--red)") + ";font-weight:800;'>Net Take-Home: ₹" + net.toFixed(2) + "</span>";
+      });
+      $("btnCalcPos").addEventListener("click", () => {
+        const cap = Number($("posCap").value || 0), rPct = Number($("posRisk").value || 2);
+        const ent = Number($("posEntry").value || 0), sl = Number($("posSl").value || 0);
+        const diff = Math.abs(ent - sl);
+        if (!diff || !ent) return toast("Enter valid Entry & SL");
+        const maxRisk = cap * (rPct / 100), qty = maxRisk / diff, posVal = qty * ent;
+        $("posResult").innerHTML = "Max Risk: <b>$" + maxRisk.toFixed(2) + "</b> • Buy Qty: <b style='color:var(--green);'>" + qty.toFixed(4) + " coins</b><br>Order Value: <b>$" + posVal.toFixed(2) + "</b>";
+      });
+
       setInterval(() => {
-        $("istClock").textContent = "🕒 " + new Date().toLocaleTimeString("en-IN", { hour: "2-digit", minute: "2-digit", second: "2-digit", hour12: false }) + " UTC+5:30";
+        const nowD = new Date();
+        $("istClock").textContent = "🕒 " + nowD.toLocaleTimeString("en-IN", { hour: "2-digit", minute: "2-digit", second: "2-digit", hour12: false }) + " UTC+5:30";
+        const uh = nowD.getUTCHours();
+        const sess = (uh >= 13 && uh < 17) ? "🔥 London + NY Overlap" : (uh >= 8 && uh < 17 ? "🇬🇧 London Open" : (uh >= 13 && uh < 22 ? "🗽 New York Open" : "🌏 Asia Session"));
+        $("sessionBadge").textContent = sess;
       }, 1000);
       syncCanvasSize();
       loadMarket();
